@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+**Word by word.** `--karaoke word|fill` on `build` and `burn` lights the word
+being spoken, which is the style every short-form caption has and the one thing
+the Known limits said this tool could not do.
+
+- `word` lights one word at a time, `fill` keeps every spoken word lit;
+  `--karaoke-color` sets the colour, `--words FILE` takes real word timings.
+- Without `--words`, each caption's span is split between its words by measured
+  width, the same rule the plain-text timing uses.
+- It is not done with `\k` or with a colour block inside the line. libass runs
+  the bidi algorithm over the text between override blocks, so either one
+  reverses the word order of an Arabic caption: burned and checked, not assumed.
+  Instead the line is drawn twice, the second copy clipped to the word being
+  spoken and on a higher layer. The text is identical, so the line cannot move
+  as the highlight travels.
+- One line per caption under `--karaoke`: a clip can only be trusted on one
+  line. A cue that wraps to two becomes two captions, each timed from its own
+  words.
+- `tests/test_karaoke.py` burns the first word and the last word and requires
+  the ink to be in exactly the same box, with the red moving right to left.
+
+
 ## 2.4.2 - 2026-12-16
 
 - The page lets you choose the speech model: `small` (default, 484 MB download),
