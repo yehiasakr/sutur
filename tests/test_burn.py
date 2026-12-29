@@ -118,6 +118,21 @@ class AtomicBurnTests(unittest.TestCase):
         os.umask(mask)
         self.assertEqual(mode, 0o666 & ~mask)
 
+    def test_an_interrupt_while_making_the_scratch_file_leaves_nothing(self):
+        # The signal can land after mkstemp has created the scratch file and
+        # before burn() knows its path, so the caller's cleanup cannot remove
+        # it. 3.12 lost this race on CI. Made deterministic here: the file is
+        # created, then the very next step raises.
+        def interrupt(*_args, **_kwargs):
+            raise KeyboardInterrupt
+
+        with mock.patch.dict(os.environ, self._env("slow")):
+            with mock.patch("os.chmod", interrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    burn(self.video, self.subtitles, self.output)
+        self.assertEqual(self._leftovers(), [])
+        self.assertFalse(os.path.exists(self.output))
+
     def test_sigint_leaves_nothing_at_the_destination(self):
         script = (
             "import sys\n"
