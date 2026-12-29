@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>سطور: كابشن عربي يدخل في الكادر</title>
-<meta name="description" content="سطور مكتبة بايثون مفتوحة المصدر للكابشن العربي: تقيس النص بالخط الذي سيُرسم به، تقسّمه إلى سطور داخل المنطقة الآمنة، وتكتب ملف ASS يحرقه ffmpeg. تفريغ صوتي وترجمة على جهازك.">
+<meta name="description" content="سطور مكتبة بايثون مفتوحة المصدر للكابشن العربي: تقيس النص بالخط الذي سيُرسم به، تقسّمه إلى سطور داخل المنطقة الآمنة، وتكتب ملف ASS يحرقه ffmpeg، مع كابشن كلمة بكلمة. تفريغ صوتي وترجمة على جهازك.">
 <link rel="canonical" href="https://yehiasakr.github.io/sutur/">
 <link rel="alternate" hreflang="en" href="https://yehiasakr.github.io/sutur/en.html">
 <meta property="og:type" content="website">
@@ -75,6 +75,45 @@
         <figcaption>نفس النص ونفس الخط ونفس الكادر: ثلاثة سطور داخل المنطقة الآمنة.</figcaption>
       </figure>
     </div>
+  </section>
+
+  <section class="wrap" id="karaoke">
+    <h2>الكابشن كلمة بكلمة</h2>
+    <p>
+      ‏<code>--karaoke word</code> يضيء الكلمة التي تُنطق الآن ويترك بقية السطر كما هو،
+      و<code>--karaoke fill</code> يترك كل كلمة نُطقت مضيئة. اللون من <code>--karaoke-color</code>
+      والافتراضي <code>#FF4D4D</code>، ويعملان على <code>build</code> وعلى <code>burn</code>.
+    </p>
+
+    <div class="pair karaoke">
+      <figure>
+        <span class="tag ltr">--karaoke word</span>
+        <img class="shot" src="karaoke-word.png" width="1080" height="560" alt="كادر فيديو مقصوص حول الكابشن: العبارة «وقفت على بعد عشرين متر من»، وكلمة «عشرين» وحدها بالأحمر والباقي أبيض.">
+        <figcaption>كلمة واحدة مضيئة، وبقية السطر بلون الكابشن.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag after ltr">--karaoke fill</span>
+        <img class="shot" src="karaoke-fill.png" width="1080" height="560" alt="الكادر نفسه: كل الكلمات التي نُطقت حتى الآن بالأحمر، وما بعدها أبيض.">
+        <figcaption>كل ما نُطق مضيء، وما لم يُنطق بعد ينتظر لونه.</figcaption>
+      </figure>
+    </div>
+
+    <p>
+      الطريقة الشائعة، وهي وضع كتلة لون داخل السطر، تعكس ترتيب كلمات العربي: libass يجري
+      خوارزمية الاتجاه على النص الواقع بين كتل التنسيق، فينقلب ما يأتي بعدها. لهذا يُرسم السطر
+      مرتين: مرة بلون الكابشن، ومرة باللون المضيء مع قصّ على الكلمة الجارية في طبقة أعلى.
+      النص نفسه في المرتين، فتبقى الحروف متصلة، ولا يتحرك السطر ولا يتغيّر عرضه والإضاءة تنتقل.
+    </p>
+    <p class="small">
+      سطر واحد لكل كابشن: الكابشن الذي يلتف إلى سطرين يصير كابشنين، لكل منهما توقيته من كلماته.
+      والتوقيت داخل الكابشن يُقسَّم على كلماته بنسبة عرض كل كلمة، إلا إذا مرّرت
+      <code>--words timings.json</code> بتوقيتات كلمات حقيقية. ويحتاج الكابشن المضيء مقاس
+      كادر وقالبًا <code>--preset</code> ليضع القصّ في مكانه.
+    </p>
+<pre><code>sutur burn clip.mp4 -o lit.mp4 --subs talk.srt --preset reels --karaoke fill</code></pre>
+    <p class="small">
+      من الإصدار 2.5.0. <code>pip install -U sutur</code> يحدّث إلى آخر إصدار.
+    </p>
   </section>
 
   <section class="wrap" id="does">

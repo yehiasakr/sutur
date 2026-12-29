@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sutur: Arabic captions that fit the frame</title>
-<meta name="description" content="sutur is an open-source Python library for Arabic captions: it measures text in the face it will be drawn in, breaks it into lines that stay inside the safe area, and writes an ASS subtitle file that ffmpeg burns. Local transcription and translation.">
+<meta name="description" content="sutur is an open-source Python library for Arabic captions: it measures text in the face it will be drawn in, breaks it into lines that stay inside the safe area, writes an ASS subtitle file that ffmpeg burns, and lights the caption word by word. Local transcription and translation.">
 <link rel="canonical" href="https://yehiasakr.github.io/sutur/en.html">
 <link rel="alternate" hreflang="ar" href="https://yehiasakr.github.io/sutur/">
 <meta property="og:type" content="website">
@@ -77,6 +77,49 @@
         <figcaption>Same text, same font, same frame: three lines inside the safe area.</figcaption>
       </figure>
     </div>
+  </section>
+
+  <section class="wrap" id="karaoke">
+    <h2>Word by word</h2>
+    <p>
+      <code>--karaoke word</code> lights the word being spoken and leaves the rest of the line
+      alone; <code>--karaoke fill</code> keeps every word spoken so far lit.
+      <code>--karaoke-color</code> sets the colour, <code>#FF4D4D</code> by default. Both work
+      on <code>build</code> and on <code>burn</code>.
+    </p>
+
+    <div class="pair karaoke">
+      <figure>
+        <span class="tag ltr">--karaoke word</span>
+        <img class="shot" src="karaoke-word.png" width="1080" height="560" alt="A video frame cropped around the caption: the line وقفت على بعد عشرين متر من, with the single word عشرين in red and the rest white.">
+        <figcaption>One word lit, the rest of the line in the caption colour.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag after ltr">--karaoke fill</span>
+        <img class="shot" src="karaoke-fill.png" width="1080" height="560" alt="The same frame: every word spoken so far in red, the words still to come in white.">
+        <figcaption>Everything spoken so far lit, the rest still waiting its turn.</figcaption>
+      </figure>
+    </div>
+
+    <p>
+      The usual trick, a colour block inside the line, reverses the order of Arabic words:
+      libass runs the bidi algorithm over the text between override blocks, so everything
+      after the block flips. So the line is drawn twice, once in the caption colour and once
+      in the lit colour with a clip over the word being spoken, on a higher layer. The text is
+      identical both times, so the letters keep their joining and the line cannot move,
+      re-break or change width as the highlight travels.
+    </p>
+    <p class="small">
+      One line per caption: a cue that wraps to two lines becomes two captions, each timed from
+      its own words. Inside a caption the time is split between the words by measured width,
+      unless you pass <code>--words timings.json</code> with real word timings. A lit caption
+      also needs a frame size and a preset to place the clip, which is why the example above
+      carries <code>--preset reels</code>.
+    </p>
+<pre><code>sutur burn clip.mp4 -o lit.mp4 --subs talk.srt --preset reels --karaoke fill</code></pre>
+    <p class="small">
+      Since 2.5.0. <code>pip install -U sutur</code> gets the latest release.
+    </p>
   </section>
 
   <section class="wrap" id="does">

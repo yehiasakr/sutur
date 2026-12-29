@@ -199,6 +199,10 @@ figcaption {
 
 .pair figcaption { margin-top: 8px; }
 
+/* the karaoke pair is cropped to a wide band around the caption, so it stacks
+   on a phone instead of squeezing two narrow columns */
+.pair.karaoke { margin-top: 22px; }
+
 .tag {
   display: inline-block;
   font-family: var(--mono);
@@ -208,6 +212,9 @@ figcaption {
 }
 
 .tag.after { color: var(--green); }
+
+/* a flag or command shown as a label reads left to right, even on the Arabic page */
+.tag.ltr { direction: ltr; unicode-bidi: isolate; }
 
 /* ---------- sections ---------- */
 
@@ -253,7 +260,10 @@ code {
   padding: 1px 5px;
   direction: ltr;
   unicode-bidi: isolate;
+  white-space: nowrap;
 }
+
+pre code { white-space: inherit; }
 
 /* a width by height pair is one piece, laid out left to right, and does not
    drag the Arabic around it */
@@ -315,6 +325,7 @@ footer a:hover { color: var(--green-dark); }
   .install { font-size: 13.5px; padding: 13px 14px; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.95; }
   .pair { gap: 10px; }
+  .pair.karaoke { grid-template-columns: 1fr; gap: 16px; }
   .frame-shot { max-width: 280px; }
   .shot.ui { max-width: 100%; }
   figcaption { font-size: 13.5px; }
