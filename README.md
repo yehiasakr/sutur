@@ -2,6 +2,9 @@
 
 **Captions that fit, in any script. Arabic first.**
 
+[![PyPI](https://img.shields.io/pypi/v/sutur)](https://pypi.org/project/sutur/)
+[![Python versions](https://img.shields.io/pypi/pyversions/sutur)](https://pypi.org/project/sutur/)
+[![Downloads](https://img.shields.io/pypi/dm/sutur)](https://pypi.org/project/sutur/)
 [![ci](https://github.com/yehiasakr/sutur/actions/workflows/ci.yml/badge.svg)](https://github.com/yehiasakr/sutur/actions/workflows/ci.yml)
 
 sutur is the name this library ships under from 2.0.0. It was called satar
@@ -137,25 +140,29 @@ finding those ends needs a dictionary or ICU.
 
 ## Install
 
-Not on PyPI yet. From the repository:
+```bash
+pip install sutur
+```
+
+That is the whole install: the library, the `sutur` command, the line breaker
+and the ASS writer. Nothing else is needed to caption a video from a text file,
+an SRT or a VTT.
+
+Transcription and translation are optional extras, because they pull in an
+engine and models that the rest of the library never touches:
+
+```bash
+pip install "sutur[transcribe]"   # audio or video to subtitles
+pip install "sutur[translate]"    # a subtitle file into another language
+pip install "sutur[ui]"           # all of it, plus the local page
+```
+
+To work from a checkout instead of the release:
 
 ```bash
 git clone https://github.com/yehiasakr/sutur.git
 cd sutur
 pip install -e .
-```
-
-or straight from git:
-
-```bash
-pip install git+https://github.com/yehiasakr/sutur.git
-```
-
-Transcription is an optional extra, because it pulls in an engine and a model
-that the rest of the library never touches:
-
-```bash
-pip install "sutur[transcribe]"
 ```
 
 Requirements:
