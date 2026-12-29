@@ -499,8 +499,8 @@ the video is scaled to `--size` as well.
 ## Command line
 
 ```
-sutur burn VIDEO -o OUT.mp4 (--text FILE | --subs FILE | --ass FILE) [options]
-sutur build INPUT -o OUT.ass [--duration SECONDS] [options]
+sutur burn VIDEO -o OUT.mp4 (--text FILE | --subs FILE | --ass FILE) [--karaoke {word,fill}] [options]
+sutur build INPUT -o OUT.ass [--duration SECONDS] [--karaoke {word,fill}] [options]
 sutur break TEXT [--file FILE] [options]
 sutur transcribe VIDEO -o OUT.srt [--lang CODE] [--model NAME] [--docx OUT.docx]
 sutur translate IN.srt --to LANG -o OUT.srt [--from CODE] [--terms FILE] [--docx OUT.docx]
@@ -699,6 +699,34 @@ doc.write("captions.ass")
 The pieces are usable on their own: `sutur.fonts.load_face`,
 `sutur.widths.Measurer`, `sutur.breaks.wrap`, `sutur.ass.AssDocument`,
 `sutur.subtitles.parse_subtitles`.
+
+Word by word is the same pieces with one more step. `sutur.karaoke.events`
+takes one caption and one `Word(text, start, end)` per word, and returns
+`(start, end, text)` for each word boundary: the caption in its own colour,
+then the same caption again with a `\clip` over the word being spoken. Draw
+both, the clipped copy on a higher layer, and the line cannot move.
+
+```python
+from sutur.karaoke import Geometry, events as karaoke_events, proportional, single_line
+from sutur.subtitles import CaptionEvent
+
+caption = CaptionEvent(0.0, 3.0, ["وقفت على بعد عشرين متر من بيتي"],
+                       direction="rtl", measurer=measurer)
+piece = single_line(caption, max_width=848)[0]
+words = proportional(piece.text.split(), measurer, piece.start, piece.end)
+geometry = Geometry(width=1080, height=1920, margin_l=84, margin_r=148,
+                    alignment=2, padding=6)
+
+doc.add_lines(piece.start, piece.end, piece.ass_lines(), formatter=lambda line: line)
+for start, end, text in karaoke_events(piece, words, style="word", geometry=geometry):
+    doc.add_lines(start, end, [text], formatter=lambda line: line, layer=1)
+```
+
+`sutur.karaoke.proportional` splits a caption's span between its words by
+measured width, the same rule the plain-text timing uses.
+`sutur.karaoke.load_words` reads a JSON file of real word timings, in any of the
+shapes tools write them. `sutur.karaoke.single_line` cuts a caption that wraps
+into one caption per line, which is what the clip needs.
 
 ## Known limits
 
