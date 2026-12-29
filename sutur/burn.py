@@ -105,15 +105,25 @@ def _temporary_output(destination: str) -> str:
     """
     directory = os.path.dirname(destination) or "."
     stem, extension = os.path.splitext(os.path.basename(destination))
-    handle, path = tempfile.mkstemp(
-        prefix="." + stem + ".", suffix=".part" + extension, dir=directory
-    )
-    os.close(handle)
-    # mkstemp creates 0600. The file is about to be the user's video, so give
-    # it the mode a plain open() would have given it.
-    mask = os.umask(0)
-    os.umask(mask)
-    os.chmod(path, 0o666 & ~mask)
+    path = None
+    try:
+        handle, path = tempfile.mkstemp(
+            prefix="." + stem + ".", suffix=".part" + extension, dir=directory
+        )
+        os.close(handle)
+        # mkstemp creates 0600. The file is about to be the user's video, so
+        # give it the mode a plain open() would have given it.
+        mask = os.umask(0)
+        os.umask(mask)
+        os.chmod(path, 0o666 & ~mask)
+    except BaseException:
+        # A Ctrl-C can land between creating the scratch file and returning it
+        # to the caller, whose cleanup cannot know the path yet. Remove it
+        # here, where the path is known.
+        if path is not None:
+            with contextlib.suppress(OSError):
+                os.unlink(path)
+        raise
     return path
 
 
@@ -196,8 +206,12 @@ def burn(
     if not os.path.isdir(directory):
         raise FfmpegError("no such directory: %s" % directory)
 
-    temporary = _temporary_output(destination)
+    temporary = None
     try:
+        # Inside the try: a Ctrl-C delivered between creating the scratch file
+        # and starting the encode used to leave that file behind, because the
+        # handler that removes it was not in place yet.
+        temporary = _temporary_output(destination)
         result = subprocess.run(
             command + [temporary],
             capture_output=True,
@@ -210,10 +224,13 @@ def burn(
             raise FfmpegError("ffmpeg failed:\n%s" % tail)
         os.replace(temporary, destination)
     except BaseException:
-        # Covers a failed encode and a Ctrl-C alike: ffmpeg's half-written
-        # file goes, and whatever was at the destination before stays there.
-        with contextlib.suppress(OSError):
-            os.unlink(temporary)
+        # Covers a failed encode, a Ctrl-C, and a Ctrl-C that lands in the
+        # moment between creating the scratch file and starting the encode:
+        # ffmpeg's half-written file goes, and whatever was at the destination
+        # before stays there.
+        if temporary is not None:
+            with contextlib.suppress(OSError):
+                os.unlink(temporary)
         raise
     return BurnResult(
         output=output, command=command + [destination], width=width, height=height
