@@ -1,0 +1,327 @@
+/* sutur — one stylesheet for both language pages.
+   Colours come from the tool's own interface (paper #faf9f7, green #2f6f4f)
+   and from the caption frames it burns (navy #1f2a37). */
+
+:root {
+  --paper: #faf9f7;
+  --card: #ffffff;
+  --ink: #1b2430;
+  --ink-soft: #46505d;
+  --muted: #82807a;
+  --line: #e5e0d7;
+  --green: #2f6f4f;
+  --green-dark: #245741;
+  --navy: #1f2a37;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Sans Arabic", "IBM Plex Sans Arabic", "Cairo", "Almarai",
+    "Tajawal", "Geeza Pro", "Segoe UI", Tahoma, system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.85;
+  text-align: start;
+}
+
+html[lang="en"] body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  font-size: 17.5px;
+  line-height: 1.65;
+}
+
+.wrap {
+  max-width: 700px;
+  margin: 0 auto;
+  padding-inline: 22px;
+}
+
+a { color: var(--green-dark); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--ink); }
+
+p { margin: 0 0 1.1em; }
+
+/* ---------- header ---------- */
+
+header {
+  padding-block: 26px 0;
+}
+
+.bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand .lat {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-inline-start: 6px;
+  letter-spacing: 0;
+}
+
+nav {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  font-size: 15px;
+  flex-wrap: wrap;
+}
+
+nav a { color: var(--ink-soft); text-decoration: none; }
+nav a:hover { color: var(--green-dark); }
+nav .lang { color: var(--green-dark); }
+
+/* ---------- hero ---------- */
+
+.hero { padding-block: 54px 10px; }
+
+h1 {
+  font-size: clamp(34px, 7vw, 50px);
+  line-height: 1.28;
+  font-weight: 600;
+  margin: 0 0 0.5em;
+  letter-spacing: 0;
+}
+
+html[lang="en"] h1 { line-height: 1.15; letter-spacing: -0.01em; }
+
+.lead {
+  font-size: 19px;
+  color: var(--ink-soft);
+  max-width: 34em;
+}
+
+html[lang="en"] .lead { font-size: 18.5px; }
+
+.install {
+  margin: 30px 0 22px;
+  padding: 15px 18px;
+  background: var(--navy);
+  color: #f3f2ee;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 15px;
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.install .prompt { color: #8fb6a1; user-select: none; }
+
+.links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 44px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 9px 18px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15.5px;
+  text-decoration: none;
+}
+
+.btn:hover { border-color: var(--green); color: var(--green-dark); }
+
+.btn.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.btn.primary:hover { background: var(--green-dark); border-color: var(--green-dark); color: #fff; }
+
+/* ---------- figures ---------- */
+
+figure { margin: 0 0 8px; }
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: var(--navy);
+}
+
+.frame-shot { max-width: 320px; margin-inline: auto; }
+
+.shot.ui {
+  max-width: 620px;
+  margin-inline: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+figcaption {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 26px 0 10px;
+}
+
+.pair figure { margin: 0; }
+
+.pair figcaption { margin-top: 8px; }
+
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.tag.after { color: var(--green); }
+
+/* ---------- sections ---------- */
+
+section { padding-block: 34px 6px; border-top: 1px solid var(--line); margin-top: 40px; }
+
+h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 0.7em;
+  letter-spacing: 0;
+}
+
+html[lang="en"] h2 { font-size: 21px; letter-spacing: -0.005em; }
+
+h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 1.6em 0 0.35em;
+}
+
+ul.does { list-style: none; padding: 0; margin: 0; }
+
+ul.does li {
+  padding-block: 0.55em;
+  border-bottom: 1px solid var(--line);
+}
+
+ul.does li:last-child { border-bottom: 0; }
+
+ul.does strong { font-weight: 600; }
+
+ul.does li > span {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 16.5px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: #f1eee7;
+  border-radius: 4px;
+  padding: 1px 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* a width by height pair is one piece, laid out left to right, and does not
+   drag the Arabic around it */
+.num { display: inline; direction: ltr; unicode-bidi: isolate; }
+
+pre {
+  margin: 18px 0 20px;
+  padding: 16px 18px;
+  background: var(--navy);
+  color: #f3f2ee;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 14.5px;
+  line-height: 1.9;
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+}
+
+pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+pre .c { color: #93a3b3; }
+
+.note {
+  margin: 26px 0 6px;
+  padding: 16px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--green);
+  border-radius: 6px;
+  font-size: 16.5px;
+  color: var(--ink);
+}
+
+.note strong { font-weight: 600; }
+
+.small { font-size: 15.5px; color: var(--muted); }
+
+/* ---------- footer ---------- */
+
+footer {
+  margin-top: 60px;
+  padding-block: 24px 46px;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+footer a { color: var(--ink-soft); text-decoration: none; }
+footer a:hover { color: var(--green-dark); }
+
+@media (max-width: 560px) {
+  body { font-size: 17px; line-height: 1.8; }
+  .hero { padding-block: 40px 4px; }
+  .install { font-size: 13.5px; padding: 13px 14px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.95; }
+  .pair { gap: 10px; }
+  .frame-shot { max-width: 280px; }
+  .shot.ui { max-width: 100%; }
+  figcaption { font-size: 13.5px; }
+  .lead { font-size: 17.5px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  /* the page stays light: the caption frames are dark and the paper reads
+     the way the tool's own interface does */
+}

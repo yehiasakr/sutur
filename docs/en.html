@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sutur: Arabic captions that fit the frame</title>
+<meta name="description" content="sutur is an open-source Python library for Arabic captions: it measures text in the face it will be drawn in, breaks it into lines that stay inside the safe area, and writes an ASS subtitle file that ffmpeg burns. Local transcription and translation.">
+<link rel="canonical" href="https://yehiasakr.github.io/sutur/en.html">
+<link rel="alternate" hreflang="ar" href="https://yehiasakr.github.io/sutur/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="sutur: Arabic captions that fit the frame">
+<meta property="og:description" content="Open-source Python library for Arabic captions: real font measurement, lines inside the safe area, and an ASS file ffmpeg burns.">
+<meta property="og:image" content="https://yehiasakr.github.io/sutur/after.png">
+<meta property="og:locale" content="en">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6f4f'/%3E%3Cg stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M9 12h14M9 19h10'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="wrap">
+  <div class="bar">
+    <a class="brand" href="en.html">sutur<span class="lat" lang="ar">سطور</span></a>
+    <nav>
+      <a href="#does">What it does</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/yehiasakr/sutur">GitHub</a>
+      <a class="lang" href="./" lang="ar" hreflang="ar">العربية</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <div class="wrap hero">
+    <h1>Arabic captions<br>that fit the frame.</h1>
+    <p class="lead">
+      sutur is an open-source Python library for Arabic captions. It measures the text
+      in the face it will be drawn in, breaks it into lines that stay inside the frame,
+      and writes an ASS subtitle file that ffmpeg burns: letters joined, direction right,
+      text inside the safe area.
+    </p>
+
+    <div class="install"><span class="prompt">$ </span>pip install sutur</div>
+
+    <div class="links">
+      <a class="btn primary" href="https://github.com/yehiasakr/sutur">Repository on GitHub</a>
+      <a class="btn" href="https://pypi.org/project/sutur/">Page on PyPI</a>
+      <a class="btn" href="https://github.com/yehiasakr/sutur/blob/main/LICENSE">MIT licence</a>
+    </div>
+
+    <figure>
+      <img class="shot frame-shot" src="after.png" width="804" height="1429" alt="A 1080x1920 video frame with an Arabic caption in three lines: في الشهر الأول من الحرب، فقد الاقتصاد المصري 12.5% من عائدات قناة السويس.">
+      <figcaption>Output of <code>sutur burn</code> on a 1080×1920 video: three lines inside the safe area, and the 12.5% drawn at the size of the digits beside it.</figcaption>
+    </figure>
+  </div>
+
+  <section class="wrap" id="problem">
+    <h2>Counting characters does not measure Arabic</h2>
+    <p>
+      The usual way to break a caption is to count characters at forty per line. Arabic
+      letters join, so a word is roughly half as wide as the same letters drawn separately,
+      and counting gets this wrong twice: once for the width of the word, and once for
+      glyphs that do not belong to the Arabic face, such as <code>12.5%</code>.
+      The result is a line that runs off both edges, and a percent sign bigger than the
+      digits around it.
+    </p>
+
+    <div class="pair">
+      <figure>
+        <span class="tag">before: 40 characters</span>
+        <img class="shot" src="before.png" width="804" height="1429" alt="The same frame and sentence, with the line running off both edges and the percent sign drawn larger than the digits.">
+        <figcaption>The line runs off both edges, and the % is drawn larger than the digits.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag after">after: sutur</span>
+        <img class="shot" src="after.png" width="804" height="1429" alt="The same frame and sentence, in three even lines inside the safe area.">
+        <figcaption>Same text, same font, same frame: three lines inside the safe area.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap" id="does">
+    <h2>What it does</h2>
+    <ul class="does">
+      <li>
+        <strong>Breaks on words, by measured width</strong>
+        <span>Every line is measured with the real font at the size it will be drawn, so <code>12.5%</code> and <code>BNP Paribas</code> take the room they take, not the room their letter count suggests.</span>
+      </li>
+      <li>
+        <strong>Writes ASS that renders</strong>
+        <span><code>WrapStyle: 2</code> so libass keeps the breaks, logical-order text so fribidi and HarfBuzz do the bidi and the shaping. No pre-shaping, no reversing strings by hand.</span>
+      </li>
+      <li>
+        <strong>Keeps the safe area</strong>
+        <span>Presets for the four frames that matter, 1080×1920, 1080×1350, 1080×1080 and 1920×1080, with margins that clear the platform's own interface, scaled to any other frame size.</span>
+      </li>
+      <li>
+        <strong>Burns in one command</strong>
+        <span>A text file and a video become a captioned video, and the <code>.ass</code> is kept beside it so you can read it, edit it, or burn it again without redoing the work.</span>
+      </li>
+      <li>
+        <strong>Transcribes on your machine</strong>
+        <span>Whisper running locally, no account, no key, no service. The model downloads once and nothing leaves the machine after that.</span>
+      </li>
+      <li>
+        <strong>Writes a Word file</strong>
+        <span><code>--docx</code> writes the speech as a table: the timecode of each line and the line itself, for a producer to read, mark up and send on.</span>
+      </li>
+      <li>
+        <strong>Translates locally</strong>
+        <span><code>sutur translate interview.srt --to en</code> runs CTranslate2 on your own machine. The timing never moves, and the lines are broken again in the face their own script needs.</span>
+      </li>
+      <li>
+        <strong>Has a page in the browser</strong>
+        <span><code>sutur ui</code> opens a local page where you drop a file, pick a language and download the SRT and the Word file. Arabic and English, and the server listens on 127.0.0.1 only.</span>
+      </li>
+    </ul>
+
+    <figure style="margin-top:26px">
+      <img class="shot ui" src="ui-page.png" width="720" height="720" alt="The sutur ui page in Arabic: a drop area for the file, choices for translation language and speech language, a start button, and links to download the SRT and Word file when it finishes.">
+      <figcaption>The <code>sutur ui</code> page in Arabic. Everything runs on the machine.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap" id="scripts">
+    <h2>Scripts</h2>
+    <p>
+      Arabic is the headline, and the library sets a caption in any script the machine has
+      a font for. Verified here, with the width libass drew checked against the width sutur
+      measured: Arabic, Hebrew, Cyrillic, Greek, Devanagari, Chinese and Japanese, and in
+      Latin script English, French, German and Spanish.
+    </p>
+    <p class="small">
+      Thai is not supported: its words have no spaces between them, and breaking it needs a dictionary.
+    </p>
+  </section>
+
+  <section class="wrap" id="install">
+    <h2>Install</h2>
+<pre><code>pip install sutur
+
+pip install "sutur[transcribe]"
+pip install "sutur[translate]"
+pip install "sutur[ui]"</code></pre>
+    <p class="small">
+      The first line is the library on its own. The three after it add transcription,
+      translation and the browser page, each only when you need it.
+    </p>
+    <p>
+      It needs Python 3.10 or newer, <code>ffmpeg</code> built with libass, libfribidi and
+      libharfbuzz for burning, and a font for the language you caption.
+      <code>sutur fonts</code> lists what the machine can see for Arabic.
+    </p>
+    <p>Two commands worth trying first:</p>
+<pre><code>sutur burn clip.mp4 -o captioned.mp4 --text script.txt --preset reels
+sutur transcribe interview.mp4 -o interview.srt</code></pre>
+
+    <div class="note">
+      <strong>The transcript is a draft to correct against the audio before it goes anywhere, not a finished transcript.</strong>
+      The default <code>small</code> model got 38% and 55% of the words wrong on two real
+      Arabic recordings, so the Word file starts from that: a person reads it beside the recording.
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <span>sutur · open source under the MIT licence · by Yehia Sakr</span>
+  <span>
+    <a href="https://github.com/yehiasakr/sutur">GitHub</a> ·
+    <a href="https://pypi.org/project/sutur/">PyPI</a> ·
+    <a href="./" lang="ar" hreflang="ar">العربية</a>
+  </span>
+</footer>
+
+</body>
+</html>

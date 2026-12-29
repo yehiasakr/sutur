@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سطور: كابشن عربي يدخل في الكادر</title>
+<meta name="description" content="سطور مكتبة بايثون مفتوحة المصدر للكابشن العربي: تقيس النص بالخط الذي سيُرسم به، تقسّمه إلى سطور داخل المنطقة الآمنة، وتكتب ملف ASS يحرقه ffmpeg. تفريغ صوتي وترجمة على جهازك.">
+<link rel="canonical" href="https://yehiasakr.github.io/sutur/">
+<link rel="alternate" hreflang="en" href="https://yehiasakr.github.io/sutur/en.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="سطور: كابشن عربي يدخل في الكادر">
+<meta property="og:description" content="مكتبة بايثون مفتوحة للكابشن العربي: قياس حقيقي للخط، سطور داخل المنطقة الآمنة، وملف ASS يحرقه ffmpeg.">
+<meta property="og:image" content="https://yehiasakr.github.io/sutur/after.png">
+<meta property="og:locale" content="ar">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6f4f'/%3E%3Cg stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M9 12h14M9 19h10'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="wrap">
+  <div class="bar">
+    <a class="brand" href="./">سطور<span class="lat">sutur</span></a>
+    <nav>
+      <a href="#does">ما يفعله</a>
+      <a href="#install">التركيب</a>
+      <a href="https://github.com/yehiasakr/sutur">GitHub</a>
+      <a class="lang" href="en.html" lang="en" hreflang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <div class="wrap hero">
+    <h1>كابشن عربي<br>يدخل في الكادر.</h1>
+    <p class="lead">
+      سطور مكتبة بايثون مفتوحة المصدر للكابشن العربي. تقيس النص بالخط الذي سيُرسم به،
+      تقسّمه إلى سطور لا تتجاوز حدود الكادر، وتكتب ملف ASS يحرقه ffmpeg معك:
+      حروف متصلة، واتجاه من اليمين، ونص داخل المنطقة الآمنة.
+    </p>
+
+    <div class="install"><span class="prompt">$ </span>pip install sutur</div>
+
+    <div class="links">
+      <a class="btn primary" href="https://github.com/yehiasakr/sutur">المستودع على GitHub</a>
+      <a class="btn" href="https://pypi.org/project/sutur/">الصفحة على PyPI</a>
+      <a class="btn" href="https://github.com/yehiasakr/sutur/blob/main/LICENSE">رخصة MIT</a>
+    </div>
+
+    <figure>
+      <img class="shot frame-shot" src="after.png" width="804" height="1429" alt="كادر فيديو رأسي 1080×1920 وعليه كابشن عربي من ثلاثة سطور: «في الشهر الأول من الحرب، فقد الاقتصاد المصري 12.5% من عائدات قناة السويس.»">
+      <figcaption>مخرج <code>sutur burn</code> على فيديو <span class="num">1080×1920</span>: ثلاثة سطور داخل المنطقة الآمنة، والنسبة المئوية بحجم الأرقام نفسها.</figcaption>
+    </figure>
+  </div>
+
+  <section class="wrap" id="problem">
+    <h2>عدّ الحروف لا يقيس العربية</h2>
+    <p>
+      الطريقة الشائعة لتقسيم الكابشن هي عدّ الحروف عند أربعين حرفًا للسطر. العربي يتصل،
+      فالكلمة عرضها يقارب نصف عرض حروفها منفصلة، والعدّ يخطئ مرتين: مرة في عرض الكلمة،
+      ومرة في حجم الرموز التي لا تنتمي إلى الخط العربي مثل النسبة المئوية
+      <code>12.5%</code> التي تُرسم أكبر من الأرقام حولها.
+      النتيجة سطر يخرج من حدّي الكادر.
+    </p>
+
+    <div class="pair">
+      <figure>
+        <span class="tag">قبل: عدّ 40 حرفًا</span>
+        <img class="shot" src="before.png" width="804" height="1429" alt="نفس الكادر والعبارة، والسطر يخرج من حدّي الكادر والعلامة % مرسومة بحجم أكبر من الأرقام.">
+        <figcaption>السطر يخرج من الحدّين، والـ«%» بحجم أكبر من الأرقام.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag after">بعد: sutur</span>
+        <img class="shot" src="after.png" width="804" height="1429" alt="نفس الكادر والعبارة، وثلاثة سطور متساوية داخل المنطقة الآمنة.">
+        <figcaption>نفس النص ونفس الخط ونفس الكادر: ثلاثة سطور داخل المنطقة الآمنة.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap" id="does">
+    <h2>ما يفعله</h2>
+    <ul class="does">
+      <li>
+        <strong>تقسيم بالعرض المقاس</strong>
+        <span>كل سطر يُقاس بالخط نفسه وبالحجم الذي سيُرسم به، فيأخذ <code>12.5%</code> و<code>BNP Paribas</code> المساحة التي يأخذانها فعلًا، لا المساحة التي يوحي بها عدد الحروف.</span>
+      </li>
+      <li>
+        <strong>ملف ASS يخرج صحيحًا</strong>
+        <span>يكتب <code>WrapStyle: 2</code> ليبقى التقسيم كما كتبه، والنص بترتيب منطقي ليتولى fribidi وHarfBuzz الاتجاه والتشكيل. لا تشكيل مسبق ولا قلب للحروف باليد.</span>
+      </li>
+      <li>
+        <strong>المنطقة الآمنة</strong>
+        <span>قوالب لأربعة كوادر: <span class="num">1080×1920</span> و<span class="num">1080×1350</span> و<span class="num">1080×1080</span> و<span class="num">1920×1080</span>، بهوامش تُخرج واجهة المنصة نفسها، وتُقاس على أي مقاس كادر آخر.</span>
+      </li>
+      <li>
+        <strong>حرق بأمر واحد</strong>
+        <span>نص وفيديو إلى فيديو عليه الكابشن، ويبقى ملف الـ<code>.ass</code> بجانبه لتراجعه أو تحرّره أو تحرقه مرة أخرى.</span>
+      </li>
+      <li>
+        <strong>تفريغ صوتي على جهازك</strong>
+        <span>محرك Whisper يعمل محليًا، بلا حساب ولا مفتاح ولا خدمة. التحميل الأول مرة واحدة، وبعدها يعمل بدون إنترنت.</span>
+      </li>
+      <li>
+        <strong>ملف وورد</strong>
+        <span>‏<code>--docx</code> يكتب الكلام كجدول: تايم كود كل سطر ونصه، ليقرأه المحرر ويصحّح عليه ويبعته.</span>
+      </li>
+      <li>
+        <strong>ترجمة محلية</strong>
+        <span>‏<code>sutur translate interview.srt --to en</code> يترجم على الجهاز بـ CTranslate2. التوقيت لا يتحرك، والسطور تُقسَّم من جديد بالخط الذي تحتاجه لغتها.</span>
+      </li>
+      <li>
+        <strong>صفحة في المتصفح</strong>
+        <span>‏<code>sutur ui</code> يفتح صفحة محلية تسحب فيها الملف وتختار اللغة وتنزّل الـSRT والوورد. الصفحة عربية وإنجليزية، والخادم يعمل على 127.0.0.1 وحده.</span>
+      </li>
+    </ul>
+
+    <figure style="margin-top:26px">
+      <img class="shot ui" src="ui-page.png" width="720" height="720" alt="صفحة sutur ui بالعربية: منطقة لإسقاط الملف، اختيار لغة الترجمة ولغة الصوت، زر «ابدأ»، وروابط تنزيل الـSRT والوورد بعد الانتهاء.">
+      <figcaption>صفحة <code>sutur ui</code> بالعربية. كل شيء يجري على الجهاز.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap" id="scripts">
+    <h2>اللغات</h2>
+    <p>
+      العربية هي الحالة الأولى، والمكتبة تكتب أي خط يوجد له خط مثبّت على الجهاز.
+      مُتحقَّق منه، مع مقارنة عرض ما يرسمه libass بما قاسته المكتبة:
+      العربية، العبرية، السريلية، اليونانية، الديفاناغري، الصينية واليابانية،
+      وباللاتينية الإنجليزية والفرنسية والألمانية والإسبانية.
+    </p>
+    <p class="small">
+      التايلاندية غير مدعومة: لا مسافات بين كلماتها، وتقسيمها يحتاج قاموسًا.
+    </p>
+  </section>
+
+  <section class="wrap" id="install">
+    <h2>التركيب</h2>
+<pre><code>pip install sutur
+
+pip install "sutur[transcribe]"
+pip install "sutur[translate]"
+pip install "sutur[ui]"</code></pre>
+    <p class="small">
+      الأولى تكفي للمكتبة وحدها. والثلاث بعدها تضيف التفريغ الصوتي، والترجمة، وصفحة المتصفح،
+      كل واحدة عند الحاجة إليها فقط.
+    </p>
+    <p>
+      يحتاج Python 3.10 أو أحدث، و<code>ffmpeg</code> مبنيًا مع libass وlibfribidi
+      وlibharfbuzz للحرق، وخطًّا للغة التي تكتبها. <code>sutur fonts</code> يعرض ما يراه
+      الجهاز للعربية.
+    </p>
+    <p>
+      أول أمرين يستحقان أن تجربهما:
+    </p>
+<pre><code>sutur burn clip.mp4 -o captioned.mp4 --text script.txt --preset reels
+sutur transcribe interview.mp4 -o interview.srt</code></pre>
+
+    <div class="note">
+      <strong>التفريغ الآلي مسودة تُصحَّح على الصوت قبل أن تخرج لأي مكان، وليس نصًا نهائيًا.</strong>
+      الموديل الصغير الافتراضي أخطأ في 38 و55 بالمئة من الكلمات على تسجيلين حقيقيين بالعربية،
+      فالملف يبدأ من عند هذه النقطة: يقرأه إنسان بجانب التسجيل.
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <span>سطور · مكتبة مفتوحة برخصة MIT · بقلم يحيى صقر</span>
+  <span>
+    <a href="https://github.com/yehiasakr/sutur">GitHub</a> ·
+    <a href="https://pypi.org/project/sutur/">PyPI</a> ·
+    <a href="en.html" lang="en" hreflang="en">English</a>
+  </span>
+</footer>
+
+</body>
+</html>
