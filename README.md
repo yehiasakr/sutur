@@ -533,6 +533,7 @@ Frame and style flags, on `break`, `build` and `burn`:
 | `--color`, `--outline-color`, `--outline`, `--shadow` | look of the text |
 | `--backend` | `auto` (default), `pil` (exact), `estimate` |
 | `--fallback-size` | `match` (default) or `raw`, see below |
+| `--json` | machine-readable output |
 
 ### Word by word
 
@@ -565,7 +566,6 @@ Two consequences worth knowing:
   `words` list, or whisper's segmented output. Words that do not line up with
   the caption are reported and that caption is timed from its widths instead of
   lighting the wrong word.
-| `--json` | machine-readable output |
 
 ## How it works
 
