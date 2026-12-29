@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5.1 - 2026-12-29
+
+**A Ctrl-C during a burn leaves nothing behind.** If the interrupt landed in
+the moment after the scratch file was created and before the encode started,
+that file stayed in the directory: `.out.abc123.part.mp4`, a real file with no
+video in it. The window was one bytecode wide, which is why it turned up as an
+occasional CI failure on one Python version rather than as a bug report. The
+scratch file is now created inside the block that removes it, and
+`_temporary_output` removes it itself if anything goes wrong before it returns
+the path. `tests/test_burn.py` holds that window shut by raising at exactly
+that point; it fails on 2.5.0.
+
 ## 2.5.0 - 2026-12-29
 
 **Word by word.** `--karaoke word|fill` on `build` and `burn` lights the word
