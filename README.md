@@ -471,6 +471,41 @@ and numpy. The page itself is standard library, so it adds nothing of its own.
 
 *The English page, before a file is dropped.*
 
+## In Claude Desktop and Claude Code
+
+```bash
+pip install "sutur-mcp[all]"
+```
+
+`sutur-mcp` is a separate package: a Model Context Protocol server that runs on
+this computer and gives Claude Desktop and Claude Code the four things above as
+tools - transcribe, build a measured subtitle file, burn it in, translate -
+plus a list of the frame presets. It depends on sutur rather than the other way
+round, so installing sutur stays as light as it was, and nothing is hosted and
+nothing needs a key.
+
+```json
+{
+  "mcpServers": {
+    "sutur": {
+      "command": "sutur-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+That block goes in Claude Desktop's `claude_desktop_config.json` (Settings →
+Developer → Edit Config). In Claude Code, one command adds it:
+
+```bash
+claude mcp add --transport stdio sutur -- sutur-mcp
+```
+
+The tools write only the paths a call names and will not replace an existing
+file unless told to. The [sutur-mcp page](https://yehiasakr.github.io/sutur/mcp.html)
+and the [package README](https://pypi.org/project/sutur-mcp/) carry the rest.
+
 ## Frame presets
 
 | preset | frame | margins L / R / T / B | text | lines |

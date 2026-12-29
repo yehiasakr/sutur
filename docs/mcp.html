@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sutur in Claude Desktop and Claude Code</title>
+<meta name="description" content="sutur-mcp is a Model Context Protocol server that puts sutur's Arabic captions in Claude Desktop and Claude Code: transcribe, build subtitles, burn captions, translate. Local, no key, no hosted service.">
+<link rel="canonical" href="https://yehiasakr.github.io/sutur/mcp.html">
+<link rel="alternate" hreflang="en" href="https://yehiasakr.github.io/sutur/mcp.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="sutur in Claude Desktop and Claude Code">
+<meta property="og:description" content="A local MCP server for sutur: transcribe, build measured subtitles, burn captions, translate, all on your own machine.">
+<meta property="og:image" content="https://yehiasakr.github.io/sutur/after.png">
+<meta property="og:locale" content="en">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6f4f'/%3E%3Cg stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M9 12h14M9 19h10'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="wrap">
+  <div class="bar">
+    <a class="brand" href="en.html">sutur<span class="lat" lang="ar">سطور</span></a>
+    <nav>
+      <a href="en.html">Overview</a>
+      <a href="mcp.html">Claude</a>
+      <a href="https://github.com/yehiasakr/sutur">GitHub</a>
+      <a class="lang" href="./" lang="ar" hreflang="ar">العربية</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <div class="wrap hero">
+    <h1>sutur, inside Claude.</h1>
+    <p class="lead">
+      <code>sutur-mcp</code> is a Model Context Protocol server that runs on your own
+      machine and gives Claude Desktop and Claude Code the four things sutur does:
+      transcribe a clip, build a subtitle file whose lines are measured against the
+      real frame, burn the captions into the picture, translate an SRT. No account,
+      no API key, no server to talk to.
+    </p>
+
+    <div class="install"><span class="prompt">$ </span>pip install "sutur-mcp[all]"</div>
+
+    <div class="links">
+      <a class="btn primary" href="https://pypi.org/project/sutur-mcp/">sutur-mcp on PyPI</a>
+      <a class="btn" href="https://github.com/yehiasakr/sutur-mcp">Source</a>
+    </div>
+  </div>
+
+  <section class="wrap">
+    <h2>Claude Desktop</h2>
+    <p>
+      Open <strong>Settings → Developer → Edit Config</strong> and add the server to
+      <code>claude_desktop_config.json</code>:
+    </p>
+<pre><code>{
+  "mcpServers": {
+    "sutur": {
+      "command": "sutur-mcp",
+      "args": []
+    }
+  }
+}</code></pre>
+    <p class="small">
+      The file is at <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
+      on macOS, <code>%APPDATA%\Claude\claude_desktop_config.json</code> on Windows and
+      <code>~/.config/Claude/claude_desktop_config.json</code> on Linux. Quit and reopen
+      Claude Desktop. If it cannot find the command, give the full path to
+      <code>sutur-mcp</code>, or run <code>python -m sutur_mcp</code> with the Python that
+      has it installed.
+    </p>
+
+    <h2>Claude Code</h2>
+<pre><code>claude mcp add --transport stdio sutur -- sutur-mcp
+claude mcp list</code></pre>
+    <p class="small">
+      Or commit a <code>.mcp.json</code> in the project root with the same
+      <code>mcpServers</code> block, so everyone who opens the repository gets the tools.
+    </p>
+  </section>
+
+  <section class="wrap">
+    <h2>What Claude can do</h2>
+    <ul class="does">
+      <li>
+        <strong>Transcribe a clip</strong>
+        <span><code>transcribe_to_subtitles</code> runs Whisper on the CPU, on this machine. The timings are Whisper's and the line breaks are measured for the frame, so the SRT is ready to burn as it comes out.</span>
+      </li>
+      <li>
+        <strong>Build subtitles that fit</strong>
+        <span><code>build_captions</code> takes a text file or an SRT and writes the ASS: one face per caption's own script, lines inside the preset's safe area, braces escaped, direction stated in the text.</span>
+      </li>
+      <li>
+        <strong>Burn them in</strong>
+        <span><code>burn_subtitles</code> runs ffmpeg. An SRT is re-measured for the video first; an ASS is burned exactly as it is. A failed or interrupted encode leaves no half-written file behind.</span>
+      </li>
+      <li>
+        <strong>Translate</strong>
+        <span><code>translate_subtitles</code> runs CTranslate2 locally, re-breaks every translated line for the frame, and splits a caption that outgrows it over its own time span, so nothing drifts out of sync.</span>
+      </li>
+      <li>
+        <strong>Light the words</strong>
+        <span><code>karaoke: "word"</code> or <code>"fill"</code> on either of the writing tools: the caption is drawn twice, the second copy clipped to the word being spoken, so the line cannot move as the highlight travels.</span>
+      </li>
+      <li>
+        <strong>Ask what the frames are</strong>
+        <span><code>list_frame_presets</code> returns the four presets with their margins, caption size and lines per caption, so Claude can choose before it writes.</span>
+      </li>
+    </ul>
+
+    <p class="small">The frame presets, so the choice is made before anything is written:</p>
+    <ul class="does">
+      <li><strong><code>reels</code>, 1080×1920</strong><span>Reels, TikTok, Shorts. The default.</span></li>
+      <li><strong><code>feed</code>, 1080×1350</strong><span>Instagram feed.</span></li>
+      <li><strong><code>square</code>, 1080×1080</strong><span>Square post, carousel.</span></li>
+      <li><strong><code>wide</code>, 1920×1080</strong><span>YouTube, Vimeo.</span></li>
+    </ul>
+  </section>
+
+  <section class="wrap">
+    <h2>What it will not do</h2>
+    <p>
+      It writes only the paths a call names, and it will not replace a file that is
+      already there unless the call says <code>overwrite: true</code>. A burn's
+      generated ASS goes to a temporary folder and is deleted afterwards unless you
+      name a path for it. Long jobs report progress and stop at their own deadline,
+      and the message says the work may still be finishing rather than pretending it
+      vanished.
+    </p>
+    <p class="small">
+      No network calls of its own, no hosted service, no keys. The first
+      transcription downloads a Whisper model once and the first translation of a
+      pair downloads that Argos package once, both on the machine; nothing else
+      leaves it. Thai is not supported, for the same reason sutur does not support
+      it: no spaces to break on.
+    </p>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <div class="bar">
+    <span>sutur <span class="num">2.5.0</span> · MIT</span>
+    <span>
+      <a href="https://github.com/yehiasakr/sutur">GitHub</a> ·
+      <a href="https://pypi.org/project/sutur/">PyPI</a> ·
+      <a href="https://pypi.org/project/sutur-mcp/">sutur-mcp</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>
