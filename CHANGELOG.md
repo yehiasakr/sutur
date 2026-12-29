@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.0 - 2026-12-29
 
 **Word by word.** `--karaoke word|fill` on `build` and `burn` lights the word
 being spoken, which is the style every short-form caption has and the one thing
@@ -10,17 +10,21 @@ the Known limits said this tool could not do.
   `--karaoke-color` sets the colour, `--words FILE` takes real word timings.
 - Without `--words`, each caption's span is split between its words by measured
   width, the same rule the plain-text timing uses.
-- It is not done with `\k` or with a colour block inside the line. libass runs
-  the bidi algorithm over the text between override blocks, so either one
-  reverses the word order of an Arabic caption: burned and checked, not assumed.
-  Instead the line is drawn twice, the second copy clipped to the word being
-  spoken and on a higher layer. The text is identical, so the line cannot move
-  as the highlight travels.
 - One line per caption under `--karaoke`: a clip can only be trusted on one
   line. A cue that wraps to two becomes two captions, each timed from its own
   words.
 - `tests/test_karaoke.py` burns the first word and the last word and requires
   the ink to be in exactly the same box, with the red moving right to left.
+
+**How it colours a word, and why it is done this way.** It does not use `\k`
+and it does not put a colour block inside the line. libass runs the bidi
+algorithm over the text between override blocks, so either one reverses the
+word order of an Arabic caption: burned and checked on ffmpeg 8.1.3 with both,
+not assumed. Instead the line is drawn twice, once in the caption colour and
+once in the lit colour with a clip over the word being spoken, on a higher
+layer. The second copy is the same text, so Arabic keeps its joining and the
+line cannot move, re-break or change width as the highlight travels; only the
+colour of the pixels inside the clip changes.
 
 
 ## 2.4.2 - 2026-12-16
