@@ -533,6 +533,38 @@ Frame and style flags, on `break`, `build` and `burn`:
 | `--color`, `--outline-color`, `--outline`, `--shadow` | look of the text |
 | `--backend` | `auto` (default), `pil` (exact), `estimate` |
 | `--fallback-size` | `match` (default) or `raw`, see below |
+
+### Word by word
+
+```bash
+sutur burn clip.mp4 -o lit.mp4 --subs talk.srt --preset reels --karaoke word
+```
+
+`--karaoke word` lights the word being spoken and leaves the rest of the line
+alone; `--karaoke fill` keeps every word spoken so far lit. `--karaoke-color`
+sets the colour (default `#FF4D4D`). Both work on `build` and on `burn`.
+
+libass runs the bidi algorithm over the text *between* override blocks, so a
+colour block inside an Arabic line reverses the order of the words after it -
+measured on ffmpeg 8.1.3 with both `\c` and `\k`. So the line is drawn twice:
+once in the caption colour, once in the lit colour with a `\clip` over the one
+word being spoken, on a higher layer. The text is identical both times, so the
+line cannot move, re-break or change width when the highlight travels; only the
+colour of the pixels inside the rectangle changes. The rectangle comes from the
+same measured widths the line breaker used.
+
+Two consequences worth knowing:
+
+- **One line per caption.** A clip can only be trusted on one line, because the
+  same x range turns up on every line. A cue that wraps to two lines becomes
+  two captions, each timed from its own words.
+- **Timing is measured, not detected.** Each caption's own span is split
+  between its words in proportion to the width each word is drawn at, so a long
+  word stays lit longer than a short one. For timing that follows the speech,
+  pass `--words timings.json`: a list of `{"word", "start", "end"}`, whisper's
+  `words` list, or whisper's segmented output. Words that do not line up with
+  the caption are reported and that caption is timed from its widths instead of
+  lighting the wrong word.
 | `--json` | machine-readable output |
 
 ## How it works
@@ -670,8 +702,10 @@ The pieces are usable on their own: `sutur.fonts.load_face`,
 
 ## Known limits
 
-- One style for the whole file. No karaoke, no word-by-word highlighting, no
-  per-cue colours.
+- One style for the whole file, and no per-cue colours. `--karaoke` lights one
+  word at a time, but it does it by drawing the line twice and clipping the
+  second copy, so it draws one line per caption and needs a frame size and a
+  preset to place the clip.
 - Timing for plain text is proportional to text length, not detected from
   speech. If the narration pauses, the captions will not follow it. Use an
   SRT from a transcription tool when that matters.

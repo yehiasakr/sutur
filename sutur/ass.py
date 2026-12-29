@@ -169,6 +169,7 @@ class AssDocument:
         lines: Sequence[str],
         formatter=None,
         override: str = None,
+        layer: int = 0,
     ) -> None:
         """Add one caption. ``lines`` are joined with a hard ``\\N`` break.
 
@@ -180,6 +181,12 @@ class AssDocument:
         braces - ``\\an3`` to put one caption on the other side from the style,
         which is how a file of Arabic and Latin captions keeps each caption
         where its own direction says it belongs.
+
+        ``layer`` is the ASS layer the event is drawn on. Two events that
+        occupy the same place at the same time are moved apart by libass
+        unless they are on different layers, which is how a second pass over
+        the same caption - the lit word of a karaoke caption - is kept on top
+        of the first instead of being pushed up the frame.
         """
         if not lines:
             return
@@ -189,8 +196,8 @@ class AssDocument:
         if override:
             body = "{%s}%s" % (override, body)
         self.events.append(
-            "Dialogue: 0,%s,%s,%s,,0,0,0,,%s"
-            % (ass_time(start), ass_time(end), self.style.name, body)
+            "Dialogue: %d,%s,%s,%s,,0,0,0,,%s"
+            % (layer, ass_time(start), ass_time(end), self.style.name, body)
         )
 
     def add_text(self, start: float, end: float, text: str) -> None:
