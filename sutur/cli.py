@@ -14,6 +14,7 @@ from .ass import ALIGN, AssDocument, Style, ass_time, colour
 from .breaks import has_rtl, is_rtl, text_direction, wrap_report
 from .burn import FfmpegError, burn as burn_video, probe_size
 from .fonts import DEFAULT_FAMILIES, FontError, list_arabic_fonts, load_face, load_default_face
+from . import karaoke
 from .presets import PRESETS, get_preset, preset_for_size
 from .scripts import caption_script, needs_dictionary, script_name
 from .subtitles import build_scripted_events, parse_srt, parse_subtitles, text_to_cues
@@ -124,6 +125,26 @@ def _add_style_options(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--shadow", type=float, help="shadow offset in pixels")
 
 
+def _add_karaoke_options(parser: argparse.ArgumentParser) -> None:
+    group = parser.add_argument_group("word by word")
+    group.add_argument(
+        "--karaoke",
+        choices=karaoke.STYLES,
+        help="light each word as it is spoken: 'word' lights only the word "
+        "being said, 'fill' keeps every word spoken so far lit",
+    )
+    group.add_argument(
+        "--karaoke-color",
+        default="#FF4D4D",
+        help="colour of the lit word (default #FF4D4D)",
+    )
+    group.add_argument(
+        "--words",
+        help="a JSON file of word timings (word/start/end, or whisper's own "
+        "output); without it every caption is timed from its measured widths",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sutur",
@@ -151,6 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_layout_options(builder)
     _add_font_options(builder)
     _add_style_options(builder)
+    _add_karaoke_options(builder)
     builder.add_argument("--title", default="sutur captions", help="ASS title")
     builder.add_argument("--json", action="store_true")
 
@@ -178,6 +200,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_layout_options(burner)
     _add_font_options(burner)
     _add_style_options(burner)
+    _add_karaoke_options(burner)
     burner.add_argument("--json", action="store_true")
 
     transcriber = sub.add_parser(
@@ -554,6 +577,109 @@ def _caption_summary(events) -> list:
 # --------------------------------------------------------------------------
 
 
+def _word_source(args: argparse.Namespace):
+    """The word timings a ``--words`` file carries, or None when none was given."""
+    path = getattr(args, "words", None)
+    if not path:
+        return None
+    if not os.path.exists(path):
+        _warn("no such word-timing file: %s; timing each caption from its own widths" % path)
+        return None
+    try:
+        return karaoke.load_words(path)
+    except karaoke.WordTimingError as exc:
+        _warn("%s; timing each caption from its own widths" % exc)
+        return None
+
+
+def _caption_words(event, file_words, warned: list):
+    """One caption's words with their timings: from the file, else by width."""
+    tokens = karaoke.flat_tokens(event.lines)
+    if file_words:
+        aligned = karaoke.align(file_words, tokens, event.start, event.end)
+        if aligned is not None:
+            return aligned
+        if not warned:
+            warned.append(True)
+            _warn(
+                "the word timings do not line up with the caption at %s; that "
+                "caption and any like it are timed from their measured widths"
+                % ass_time(event.start)
+            )
+    return karaoke.proportional(tokens, event.measurer, event.start, event.end)
+
+
+def _add_events(
+    document: AssDocument,
+    events,
+    args: argparse.Namespace,
+    align_name: str,
+    max_width: float,
+) -> None:
+    """Write every caption into the document, word by word when asked.
+
+    Without ``--karaoke`` this is one Dialogue event per caption, exactly as
+    before. With it, every word boundary is its own event carrying the same
+    text and a different colour on the lit word, so the line is laid out once
+    and cannot move as the highlight travels.
+    """
+    style = getattr(args, "karaoke", None)
+    if not style:
+        if getattr(args, "words", None):
+            _warn("--words only does something with --karaoke; ignored")
+        for event in events:
+            document.add_lines(
+                event.start,
+                event.end,
+                event.lines,
+                formatter=lambda line, m=event.measurer, d=event.direction: m.ass_text(
+                    line, direction=d
+                ),
+                override=_event_override(args, align_name, event.direction),
+            )
+        return
+
+    file_words = _word_source(args)
+    highlight = colour(args.karaoke_color)
+    warned: list = []
+    for event in events:
+        for piece in karaoke.single_line(event, max_width):
+            override = _event_override(args, align_name, piece.direction)
+            geometry = karaoke.Geometry(
+                width=document.width,
+                height=document.height,
+                margin_l=document.style.margin_l,
+                margin_r=document.style.margin_r,
+                alignment=ALIGN[_cue_alignment(args.align, piece.direction)],
+                padding=document.style.outline + document.style.shadow + 2,
+            )
+            # The line in the style's own colour, then the same line again with
+            # the spoken words clipped out of a copy in the lit colour.
+            document.add_lines(
+                piece.start,
+                piece.end,
+                [piece.measurer.ass_text(piece.lines[0], direction=piece.direction)],
+                formatter=lambda line: line,
+                override=override,
+            )
+            timings = _caption_words(piece, file_words, warned)
+            for start, end, text in karaoke.events(
+                piece,
+                timings,
+                style=style,
+                highlight_colour=highlight,
+                geometry=geometry,
+            ):
+                document.add_lines(
+                    start,
+                    end,
+                    [text],
+                    formatter=lambda line: line,
+                    override=override,
+                    layer=1,
+                )
+
+
 def _cmd_break(args: argparse.Namespace) -> int:
     if args.file:
         text = _read(args.file)
@@ -645,16 +771,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         title=args.title,
         generator="sutur %s" % __version__,
     )
-    for event in events:
-        document.add_lines(
-            event.start,
-            event.end,
-            event.lines,
-            formatter=lambda line, m=event.measurer, d=event.direction: m.ass_text(
-                line, direction=d
-            ),
-            override=_event_override(args, align_name, event.direction),
-        )
+    _add_events(document, events, args, align_name, preset.max_text_width)
     document.write(args.output)
 
     if args.json:
@@ -696,6 +813,9 @@ def _cmd_burn(args: argparse.Namespace) -> int:
     if not os.path.exists(args.video):
         _warn("no such video: %s" % args.video)
         return 2
+
+    if getattr(args, "karaoke", None) and args.ass:
+        _warn("--karaoke works on --text and --subs; an --ass file is burned as it is")
 
     width, height, duration = probe_size(args.video)
     target = args.size
@@ -752,16 +872,7 @@ def _cmd_burn(args: argparse.Namespace) -> int:
             title=os.path.basename(args.video),
             generator="sutur %s" % __version__,
         )
-        for event in events:
-            document.add_lines(
-                event.start,
-                event.end,
-                event.lines,
-                formatter=lambda line, m=event.measurer, d=event.direction: m.ass_text(
-                    line, direction=d
-                ),
-                override=_event_override(args, align_name, event.direction),
-            )
+        _add_events(document, events, args, align_name, preset.max_text_width)
         document.write(ass_path)
 
     fixed = chooser.fixed_face
