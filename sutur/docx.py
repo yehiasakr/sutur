@@ -148,12 +148,33 @@ def _cell(
     )
 
 
+def _cell_runs(
+    value: str,
+    prefix: str,
+    bold: bool,
+    size: Optional[int],
+    right_to_left: bool,
+) -> List[str]:
+    """The runs of one cell: an optional bold prefix, then the value.
+
+    The speaker is a prefix rather than a column of its own so the table keeps
+    the shape a producer works in - timecode, line, translation - and still
+    says who is talking, in the weight a name deserves.
+    """
+    runs: List[str] = []
+    if prefix:
+        runs.append(_run(prefix, bold=True, size=size, right_to_left=right_to_left))
+    runs.append(_run(value, bold=bold, size=size, right_to_left=right_to_left))
+    return runs
+
+
 def _table(
     rows: Sequence[Sequence[str]],
     widths: Sequence[int],
     rtl_cells: Sequence[Sequence[bool]],
     right_to_left: bool,
     header: bool = True,
+    prefixes: Optional[Sequence[Sequence[str]]] = None,
 ) -> str:
     grid = "".join('<w:gridCol w:w="%d"/>' % width for width in widths)
     parts = [
@@ -174,14 +195,13 @@ def _table(
         )
         cells = "".join(
             _cell(
-                [
-                    _run(
-                        value,
-                        bold=is_header,
-                        size=None if position else 20,
-                        right_to_left=rtl_cells[index][position],
-                    )
-                ],
+                _cell_runs(
+                    value,
+                    prefix=prefixes[index][position] if prefixes else "",
+                    bold=is_header,
+                    size=None if position else 20,
+                    right_to_left=rtl_cells[index][position],
+                ),
                 widths[position],
                 right_to_left=rtl_cells[index][position],
                 shade="F2F2F2" if is_header else None,
@@ -218,6 +238,7 @@ def _document(
 
     rows: List[Sequence[str]] = [header]
     rtl_cells: List[Sequence[bool]] = [[False] * len(widths)]
+    prefixes: List[Sequence[str]] = [[""] * len(widths)]
     for index, cue in enumerate(cues):
         # a document reads as sentences; the caption's own line breaks belong
         # to the frame, not to the table
@@ -226,13 +247,15 @@ def _document(
             lines = translations[index]
             cells.append(" ".join(lines) if not isinstance(lines, str) else lines)
         rows.append(cells)
+        speaker = ("%s: " % cue.speaker) if cue.speaker else ""
+        prefixes.append([""] + [speaker] + [""] * (len(cells) - 2))
         # each cell follows its own script: an English translation beside an
         # Arabic original must not inherit the Arabic direction, or the full
         # stop lands at the start of the line
         rtl_cells.append(
             [False] + [is_rtl_script(caption_script(cell)) for cell in cells[1:]]
         )
-    body.append(_table(rows, widths, rtl_cells, right_to_left))
+    body.append(_table(rows, widths, rtl_cells, right_to_left, prefixes=prefixes))
 
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
