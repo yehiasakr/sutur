@@ -28,6 +28,10 @@
   the same, speaker lines included.
 - `Cue` gained a `speaker` field; `Segment` and `Transcript` carry the voices
   found. Nothing changes for a caller that does not ask for them.
+- The diarization lives in `sutur/transcribe.py`, in its own marked section,
+  rather than in a module of its own: it answers the same question that module
+  answers - who said what, and when - and the segment timings it decorates are
+  that module's. `tests/test_transcribe.py` holds its tests.
 
 ## 2.5.1 - 2026-12-29
 
