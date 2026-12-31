@@ -42,11 +42,18 @@ _SENTENCE_END_RE = re.compile(r"(?<=[.!?؟…])\s+")
 
 @dataclass
 class Cue:
-    """One timed caption."""
+    """One timed caption.
+
+    ``speaker`` is who is talking, when the transcript knows. It is not part
+    of ``lines``: the text lines are the caption, and the name is drawn on its
+    own line above them, so it never competes with the text for the width of
+    the frame.
+    """
 
     start: float
     end: float
     lines: List[str] = field(default_factory=list)
+    speaker: Optional[str] = None
 
     @property
     def text(self) -> str:
@@ -57,7 +64,7 @@ class Cue:
         return max(0.0, self.end - self.start)
 
     def shifted(self, offset: float) -> "Cue":
-        return Cue(self.start + offset, self.end + offset, list(self.lines))
+        return Cue(self.start + offset, self.end + offset, list(self.lines), self.speaker)
 
 
 def parse_timecode(value: str) -> float:
@@ -431,22 +438,36 @@ def _events_for_cue(
     max_width: float,
     max_lines: int,
 ) -> List[Tuple[float, float, List[str]]]:
-    """Wrap one cue with one measurer, splitting it if it needs more lines."""
+    """Wrap one cue with one measurer, splitting it if it needs more lines.
+
+    A cue with a speaker spends one of the allowed lines on the name, so the
+    text is wrapped into one line fewer and the caption still fits the preset.
+    On a one-line preset there is no line to give away, and the name goes in
+    front of the text instead, where the measurer counts it.
+    """
     events: List[Tuple[float, float, List[str]]] = []
     text = normalize(cue.text)
     if not text:
         return events
+    label = (cue.speaker or "").strip()
+    budget = max_lines
+    if label:
+        if max_lines <= 1:
+            text = "%s: %s" % (label, text)
+            label = ""
+        else:
+            budget = max_lines - 1
     wrapped = wrap_report(text, measurer, max_width)
     lines = wrapped.lines
     if not lines:
         return events
-    if len(lines) <= max_lines:
+    if len(lines) <= budget:
         events.append((cue.start, cue.end, lines))
-        return events
+        return _with_label(events, label)
 
     tokens = tokenize(text)
     widths = [measurer.width(token) for token in tokens]
-    groups = -(-len(lines) // max_lines)  # ceil
+    groups = -(-len(lines) // budget)  # ceil
     parts = _group_tokens(tokens, widths, groups)
     texts = [" ".join(part) for part in parts if part]
     if not texts:  # pragma: no cover - defensive
@@ -458,10 +479,25 @@ def _events_for_cue(
         share = cue.duration * len(part) / total_chars
         end = cue.end if index == len(texts) - 1 else min(cue.end, clock + share)
         part_lines = wrap_report(part, measurer, max_width).lines
-        if len(part_lines) > max_lines:  # pragma: no cover - defensive
-            part_lines = part_lines[:max_lines]
+        if len(part_lines) > budget:  # pragma: no cover - defensive
+            part_lines = part_lines[:budget]
         events.append((clock, max(end, clock + 0.2), part_lines))
         clock = end
+    return _with_label(events, label)
+
+
+def _with_label(
+    events: List[Tuple[float, float, List[str]]], label: str
+) -> List[Tuple[float, float, List[str]]]:
+    """Put the speaker on the first caption of the turn, not on every one.
+
+    Repeating the name over a long speech is noise; the name belongs where the
+    voice changes, which is where the turn starts.
+    """
+    if not label or not events:
+        return events
+    start, end, lines = events[0]
+    events[0] = (start, end, [label] + list(lines))
     return events
 
 

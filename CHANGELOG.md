@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.6.0 - 2026-12-31
+
+**Who is speaking, and a model that hears dialect.** Two additions to
+`sutur transcribe`, both optional.
+
+- `--diarize` puts a speaker on every line, with the new `sutur[diarize]`
+  extra (sherpa-onnx, Apache-2.0, no account, two models of 6.9 MB and
+  39.6 MB downloaded once). The name is drawn on its own line above the text,
+  so it takes no width from the caption, and it appears where the voice
+  changes. `--speakers N` says how many voices to expect and
+  `--speaker-name 1=نورة` names them. The labels reach the SRT, the ASS and
+  the Word file, where the name is a bold prefix. Whisper's timings are not
+  touched: diarization decides the name, never the cut. Measured on a
+  four-turn, two-voice Egyptian clip of 19.9 s: two speakers, four turns,
+  boundaries 0.15 s, 0.02 s and 0.24 s from the real joins, 2.3 s of compute.
+  Guards keep a short interjection from flipping the name, and a segment is
+  never split between speakers.
+- `--model large-v3-turbo` joins the named models, and `--model` now takes any
+  CTranslate2 Whisper repository on the Hugging Face hub. Measured on nine
+  clips of Egyptian dialect from Casablanca (50.7 s of speech, one core,
+  int8): `small` 59.6% word error, turbo 42.4%, with character error down from
+  28.7% to 17.6%, for 1.6 times the compute. `small` stays the default, so the
+  ten-minute-clip claim in the docs stays true.
+- `--ass` writes an ASS file straight from a transcription, through the same
+  code path as `sutur build`, so a transcript and a built subtitle file look
+  the same, speaker lines included.
+- `Cue` gained a `speaker` field; `Segment` and `Transcript` carry the voices
+  found. Nothing changes for a caller that does not ask for them.
+- The diarization lives in `sutur/transcribe.py`, in its own marked section,
+  rather than in a module of its own: it answers the same question that module
+  answers - who said what, and when - and the segment timings it decorates are
+  that module's. `tests/test_transcribe.py` holds its tests.
+
 ## 2.5.1 - 2026-12-29
 
 **A Ctrl-C during a burn leaves nothing behind.** If the interrupt landed in

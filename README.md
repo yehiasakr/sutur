@@ -265,6 +265,7 @@ another one when the clip is worth it:
 | `small` (default) | 484 MB | the first thing that produces usable text |
 | `medium` | 1.5 GB | the fallback when `small` hears nothing; slow on a CPU |
 | `large-v3` | 3.1 GB | slower still |
+| `large-v3-turbo` | 1.6 GB | the accuracy choice for dialectal footage; see the measured table below |
 
 Measured here, on one CPU core, with the Arabic voice `ar_JO-kareem-medium`
 reading "في الشهر الأول من الحرب، فقد الاقتصاد المصري اثني عشر بالمئة من
@@ -310,6 +311,49 @@ before, and `sutur transcribe` says so and names the command to run:
 ```
 sutur: transcription needs the optional engine, which is not installed: pip install "sutur[transcribe]"
 ```
+
+### Who is speaking
+
+An interview has two voices, and a transcript that does not say which one is
+talking is half a transcript. `--diarize` puts a name on every line, with a
+second optional extra:
+
+```bash
+pip install "sutur[diarize]"
+sutur transcribe interview.mp4 -o interview.srt --docx interview.docx --ass interview.ass --diarize
+```
+
+The name goes on its own line above the text, so it never takes width from the
+caption, and it appears where the voice changes rather than on every caption of
+the same speech. `--speaker-name 1=نورة --speaker-name 2=كريم` replaces
+`Speaker 1` and `Speaker 2` with the real names, numbered in the order the
+voices are first heard. `--speakers 2` says how many voices to expect, which is
+steadier on a short recording than letting the engine decide.
+
+The labels are in the SRT, in the ASS written by `--ass` or by `sutur build`,
+and in the Word file as a bold prefix. Whisper's timings are untouched: the
+diarization decides the name, never the cut.
+
+Measured here on one CPU core, with two Egyptian voices joined into a four-turn
+conversation of 19.9 seconds: exactly two speakers found, four turns, boundaries
+0.15 s, 0.02 s and 0.24 s from the real joins, in 2.3 seconds. Five of six
+single-voice clips came back as one speaker. The sixth, a four-second drama
+scene with what sounds like two voices at once, came back as two.
+
+The guards are there because a caption is read, not analysed. A segment is
+never split between speakers, however the diarization cuts it. A segment
+shorter than five seconds keeps the previous speaker unless the overlap is
+decisive, so an interjection does not flip the name and flip it back. A run of
+one voice between two runs of another, shorter than five seconds, is absorbed
+by its neighbours. A segment with no speech under it takes the speaker of the
+nearest segment that has one.
+
+The two models are 6.9 MB and 39.6 MB, from the sherpa-onnx releases, and are
+downloaded once to `~/.local/share/sutur/models/diarize` (or under
+`$XDG_DATA_HOME`), with the download named before it starts. The engine is
+Apache-2.0 and needs no account. Without the extra, `--diarize` stops in the
+first second and says what to install, rather than after a long file has been
+transcribed.
 
 ## Translation
 
@@ -385,6 +429,41 @@ should read a `base` transcript of real footage as finished work.
 That is why the fallback to `small` exists, and why the Word file puts the
 original beside the translation: a person has to read it against the audio
 before it goes anywhere.
+
+### Dialectal Arabic, measured
+
+Recited Quran is the hardest end of the range. Ordinary Egyptian dialect is
+what a documentary actually sounds like, so it was measured too: nine clips of
+spontaneous Egyptian speech from the Egypt test split of
+[Casablanca](https://huggingface.co/datasets/UBC-NLP/Casablanca) (UBC-NLP,
+CC BY-NC-ND 4.0), 4 to 7 seconds each, 50.7 seconds in all, each with a human
+transcript, one CPU core, int8, the same settings sutur uses:
+
+| model | WER | CER | time for 50.7 s | faster than real time |
+|---|---|---|---|---|
+| `small` | **59.6%** | 28.7% | 38.2 s | 1.3x |
+| `large-v3-turbo` | **42.4%** | 17.6% | 62.0 s | 0.8x |
+
+Turbo is better on all nine clips, 17.2 points of word error, which is 29%
+fewer errors, and character error nearly halved, for 1.6 times the compute. On
+a dialectal interview that is the difference between a draft you rewrite and a
+draft you correct. The public
+[Open Universal Arabic ASR Leaderboard](https://arxiv.org/abs/2412.13788) puts
+the same two models 52% and 33% apart across five multi-dialect test sets,
+which is the same gap in the other direction.
+
+`small` stays the default because it is what a laptop finishes a ten-minute
+clip with. Reach for `large-v3-turbo` when the footage is dialectal, which is
+most footage:
+
+```bash
+sutur transcribe interview.mp4 -o interview.srt --model large-v3-turbo
+```
+
+`--model` also takes any CTranslate2 Whisper repository on the Hugging Face
+hub, which is how a machine with little memory can run turbo at int8:
+`--model Zoont/faster-whisper-large-v3-turbo-int8-ct2` is 814 MB and needs
+about a gigabyte of RAM, where the 1.6 GB float16 conversion needs two.
 
 ### A glossary, for names and places
 
@@ -538,6 +617,7 @@ sutur burn VIDEO -o OUT.mp4 (--text FILE | --subs FILE | --ass FILE) [--karaoke 
 sutur build INPUT -o OUT.ass [--duration SECONDS] [--karaoke {word,fill}] [options]
 sutur break TEXT [--file FILE] [options]
 sutur transcribe VIDEO -o OUT.srt [--lang CODE] [--model NAME] [--docx OUT.docx]
+                 [--ass OUT.ass] [--diarize [--speakers N] [--speaker-name N=NAME]]
 sutur translate IN.srt --to LANG -o OUT.srt [--from CODE] [--terms FILE] [--docx OUT.docx]
 sutur ui [--port 8765] [--no-browser]
 sutur presets
