@@ -48,6 +48,7 @@ MODEL_SIZES = {
     "small": "484 MB",
     "medium": "1.5 GB",
     "large-v3": "3.1 GB",
+    "large-v3-turbo": "1.6 GB",
 }
 
 #: The model a laptop finishes a ten-minute clip with. Measured on one CPU
@@ -152,6 +153,9 @@ class Segment:
     end: float
     text: str
     words: List[Word] = field(default_factory=list)
+    #: Who is speaking, when diarization was asked for: "Speaker 1", or the
+    #: name that was given for that voice. None on a plain transcription.
+    speaker: Optional[str] = None
 
 
 @dataclass
@@ -163,6 +167,9 @@ class Transcript:
     language_probability: float = 0.0
     duration: float = 0.0
     model: str = DEFAULT_MODEL
+    #: The voices found, in the order they first speak. Empty without
+    #: diarization.
+    speakers: List[str] = field(default_factory=list)
 
     def text(self) -> str:
         return " ".join(segment.text.strip() for segment in self.segments).strip()
@@ -258,6 +265,9 @@ def transcribe(
     beam_size: int = 1,
     on_progress=None,
     allow_fallback: bool = True,
+    diarize: bool = False,
+    num_speakers: Optional[int] = None,
+    speaker_names: Optional[dict] = None,
 ) -> Transcript:
     """Transcribe an audio or video file on this machine.
 
@@ -272,9 +282,17 @@ def transcribe(
     in it, the next model up is downloaded once and the file retried, because a
     person holding a real recording should not be left with an empty subtitle
     file and a flag to discover. ``allow_fallback=False`` turns that off.
+
+    ``diarize=True`` also works out who is speaking, with the optional
+    ``sutur[diarize]`` extra, and puts a speaker on every segment. The
+    timings stay Whisper's: the diarization decides the name, never the cut.
+    ``num_speakers`` tells the engine how many voices to expect, and
+    ``speaker_names`` renames them, as ``{0: "نورة"}``.
     """
     if not os.path.exists(path):
         raise TranscribeError("no such file: %s" % path)
+    if diarize:
+        _require_diarizer()
     used = model
     engine = _load_engine(model)
     collected, info = _collect(
@@ -314,13 +332,72 @@ def transcribe(
                 break
         collected, info = best, best_info
 
+    speakers: List[str] = []
+    if diarize:
+        speakers = _label_speakers(
+            path, collected, num_speakers, speaker_names, on_progress
+        )
+
     return Transcript(
         segments=collected,
         language=getattr(info, "language", None),
         language_probability=float(getattr(info, "language_probability", 0.0) or 0.0),
         duration=float(getattr(info, "duration", 0.0) or 0.0),
         model=used,
+        speakers=speakers,
     )
+
+
+def _require_diarizer() -> None:
+    """Stop now, not after a long file, when the extra is not installed."""
+    from .diarize import INSTALL_HINT as DIARIZE_HINT, have_engine
+
+    if not have_engine():
+        raise TranscribeError(
+            "speaker labels need the optional diarization engine, which is not "
+            "installed: %s. Nothing else in sutur needs it, and the "
+            "transcription itself does not either." % DIARIZE_HINT
+        )
+
+
+def _label_speakers(
+    path: str,
+    segments: List[Segment],
+    num_speakers: Optional[int],
+    speaker_names: Optional[dict],
+    on_progress=None,
+) -> List[str]:
+    """Put a speaker on every segment, in place, and name the voices found.
+
+    The engine is checked before it is used rather than after, so a missing
+    extra is reported in the first second instead of after a long file has
+    been transcribed.
+    """
+    from .diarize import (
+        DiarizeError,
+        assign_speakers,
+        diarize as run_diarization,
+        speaker_labels,
+    )
+
+    if on_progress is not None:
+        on_progress("working out who is speaking in %s" % os.path.basename(path))
+    try:
+        turns = run_diarization(
+            path, num_speakers=num_speakers, on_progress=on_progress
+        )
+    except DiarizeError as exc:
+        raise TranscribeError(str(exc)) from exc
+    assigned = assign_speakers(segments, turns)
+    labels = speaker_labels(assigned, speaker_names)
+    for segment, index in zip(segments, assigned):
+        segment.speaker = labels.get(index) if index is not None else None
+    ordered: List[str] = []
+    for index in assigned:
+        name = labels.get(index) if index is not None else None
+        if name and name not in ordered:
+            ordered.append(name)
+    return ordered
 
 
 def _word_times(segment: Segment, tokens: Sequence[str]) -> List[Optional[float]]:
@@ -365,7 +442,7 @@ def segments_to_cues(
         if not lines:
             continue
         if len(lines) <= max_lines:
-            cues.append(Cue(segment.start, segment.end, lines))
+            cues.append(Cue(segment.start, segment.end, lines, speaker=segment.speaker))
             continue
 
         tokens = tokenize(text, glue_latin=None)
@@ -389,11 +466,13 @@ def segments_to_cues(
                 clock = segment.start
                 for index, chunk in enumerate(chunks):
                     end = cuts[index] if index < len(cuts) else segment.end
-                    cues.append(Cue(clock, max(end, clock + 0.2), chunk))
+                    cues.append(
+                        Cue(clock, max(end, clock + 0.2), chunk, speaker=segment.speaker)
+                    )
                     clock = end
                 continue
         # no usable word times: one cue, all the lines, the real duration
-        cues.append(Cue(segment.start, segment.end, lines))
+        cues.append(Cue(segment.start, segment.end, lines, speaker=segment.speaker))
     return cues
 
 
@@ -401,7 +480,8 @@ def write_srt(cues: Iterable[Cue], path: str) -> str:
     """Write cues as an SRT file, with their lines as they were wrapped."""
     blocks = []
     for index, cue in enumerate(cues, 1):
-        body = "\n".join(cue.lines)
+        lines = ([cue.speaker] if cue.speaker else []) + list(cue.lines)
+        body = "\n".join(lines)
         blocks.append("%d\n%s --> %s\n%s\n" % (index, _srt_time(cue.start), _srt_time(cue.end), body))
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(blocks))
