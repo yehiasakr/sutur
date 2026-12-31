@@ -226,9 +226,34 @@ def build_parser() -> argparse.ArgumentParser:
     transcriber.add_argument(
         "--docx", default=None, help="also write a Word file of the speech with timecodes"
     )
+    transcriber.add_argument(
+        "--ass", default=None, help="also write an ASS subtitle file of the speech"
+    )
     transcriber.add_argument("--title", default="", help="heading for the Word file")
+    speakers = transcriber.add_argument_group("who is speaking")
+    speakers.add_argument(
+        "--diarize",
+        action="store_true",
+        help="put a speaker on every line, with the optional diarize extra "
+        '(pip install "sutur[diarize]"); the timings stay Whisper\'s',
+    )
+    speakers.add_argument(
+        "--speakers",
+        type=int,
+        default=None,
+        metavar="N",
+        help="how many voices to expect; default: work it out from the audio",
+    )
+    speakers.add_argument(
+        "--speaker-name",
+        action="append",
+        default=None,
+        metavar="N=NAME",
+        help="name a voice by the number it is shown as: --speaker-name 1=نورة",
+    )
     _add_layout_options(transcriber)
     _add_font_options(transcriber)
+    _add_style_options(transcriber)
     transcriber.add_argument("--json", action="store_true")
 
     translator = sub.add_parser(
@@ -940,25 +965,78 @@ def _report_splits(cues, chooser, preset) -> None:
         )
 
 
+def _speaker_names(values) -> dict:
+    """``["1=نورة", "2=كريم"]`` as ``{1: "نورة", 2: "كريم"}``."""
+    names = {}
+    for value in values or []:
+        number, _, name = str(value).partition("=")
+        name = name.strip()
+        if not name or not number.strip().isdigit():
+            raise SystemExit(
+                "--speaker-name takes N=NAME, where N is the number the voice "
+                "is shown as, such as --speaker-name 1=نورة; it got %r" % value
+            )
+        names[int(number)] = name
+    return names
+
+
+def _write_ass_file(args, cues, chooser, preset, output: str, title: str = "") -> list:
+    """Write cues as an ASS file, the way ``sutur build`` does.
+
+    One code path for both commands, so a transcript written straight to ASS
+    and a transcript written to SRT and then built look the same, speaker
+    lines included.
+    """
+    _report_splits(cues, chooser, preset)
+    dominant = chooser.dominant_face([cue.text for cue in cues])
+    chooser.set_document_face(dominant)
+    events = build_scripted_events(cues, chooser, preset.max_text_width, preset.max_lines)
+    borrowed = _report_events(events)
+    _warn_unsupported_scripts(_cue_units(cues))
+
+    joined = " ".join(cue.text for cue in cues)
+    align_name = _style_alignment(args, joined)
+    document = AssDocument(
+        width=preset.width,
+        height=preset.height,
+        style=_style(args, preset, chooser.measurer_for_face(dominant), joined, align_name),
+        title=title or "sutur captions",
+        generator="sutur %s" % __version__,
+    )
+    _add_events(document, events, args, align_name, preset.max_text_width)
+    document.write(output)
+    return events
+
+
 def _cmd_transcribe(args: argparse.Namespace) -> int:
     if not os.path.exists(args.video):
         _warn("no such file: %s" % args.video)
         return 2
     preset = _layout(args)
-    if args.model not in MODEL_SIZES:
+    if args.model not in MODEL_SIZES and "/" not in args.model:
         _warn(
-            "%s is not a model satur knows; the sizes it can name are %s"
+            "%s is not a model sutur knows; the sizes it can name are %s, and "
+            "any CTranslate2 Whisper repository on the Hugging Face hub works "
+            "too, such as Zoont/faster-whisper-large-v3-turbo-int8-ct2"
             % (args.model, ", ".join(MODEL_SIZES))
         )
+    size = MODEL_SIZES.get(args.model)
     _warn(
-        "transcribing %s with Whisper %s on the CPU (the model downloads once, "
-        "about %s)" % (args.video, args.model, MODEL_SIZES.get(args.model, "?"))
+        "transcribing %s with Whisper %s on the CPU (the model downloads once%s)"
+        % (
+            args.video,
+            args.model,
+            ", about %s" % size if size else ", from the Hugging Face hub",
+        )
     )
     transcript = transcribe(
         args.video,
         model=args.model,
         language=args.lang,
         on_progress=lambda message: _warn(message) if isinstance(message, str) else None,
+        diarize=args.diarize,
+        num_speakers=args.speakers,
+        speaker_names=_speaker_names(args.speaker_name),
     )
     if not transcript.segments:
         _warn("no speech found in %s" % args.video)
@@ -990,12 +1068,19 @@ def _cmd_transcribe(args: argparse.Namespace) -> int:
         )
         docx_path = args.docx
 
+    ass_path = None
+    if args.ass:
+        _write_ass_file(args, cues, chooser, preset, args.ass, args.title)
+        ass_path = args.ass
+
     if args.json:
         print(
             json.dumps(
                 {
                     "output": args.output,
                     "docx": docx_path,
+                    "ass": ass_path,
+                    "speakers": transcript.speakers,
                     "language": transcript.language,
                     "language_probability": round(transcript.language_probability, 3),
                     "model": transcript.model,
@@ -1023,6 +1108,10 @@ def _cmd_transcribe(args: argparse.Namespace) -> int:
         )
         if docx_path:
             print("Word file: %s" % docx_path)
+        if ass_path:
+            print("ASS file: %s" % ass_path)
+        if transcript.speakers:
+            print("voices: %s" % ", ".join(transcript.speakers))
     return 0
 
 
