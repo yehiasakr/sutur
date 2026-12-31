@@ -29,7 +29,7 @@ from .subtitles import (
 )
 from .burn import burn, probe_size
 
-__version__ = "2.5.1"
+__version__ = "2.6.0"
 
 __all__ = [
     "Face",
