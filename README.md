@@ -682,6 +682,40 @@ Two consequences worth knowing:
   the caption are reported and that caption is timed from its widths instead of
   lighting the wrong word.
 
+### Timing from the audio
+
+```bash
+pip install "sutur[align]"
+sutur burn clip.mp4 -o lit.mp4 --subs talk.srt --karaoke word --align-words
+```
+
+Measured widths are a good guess at when a word is spoken, and a guess all the
+same. `--align-words` finds it in the audio instead: a CTC forced aligner over
+the caption text, run once for the whole recording, and each caption then takes
+the next words in order.
+
+On the same nine Egyptian clips, word starts against an acoustic onset
+detector: **15 ms median with `--align-words`, 35 ms from the measured widths**.
+It is closer than whisper's own word times as well, which come from attention
+rather than from the audio: 10 ms against 30 ms.
+
+What it costs:
+
+- **317 MB, downloaded once** the first time it is used, into
+  `~/.local/share/sutur/models/align` (or `$XDG_DATA_HOME`). It is an int8 ONNX
+  export of an Egyptian Arabic wav2vec2 model, Apache-2.0, and it needs no
+  account.
+- **The extra**: `pip install "sutur[align]"` adds `onnxruntime` and `numpy`.
+- **Off by default.** Without the flag nothing changes and nothing is
+  downloaded.
+- **Two of the nine clips are only partly helped**: where the caption text and
+  the words in the audio diverge enough, those captions keep their measured
+  widths, so fewer words are lit than the clip has. It falls back one caption
+  at a time rather than failing the run.
+
+`burn` aligns against the video it is already reading. `build` has no video of
+its own, so it needs `--align-audio FILE`.
+
 ## How it works
 
 ### Widths are measured the way libass draws them
