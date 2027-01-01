@@ -190,8 +190,9 @@ def build_parser() -> argparse.ArgumentParser:
     builder.add_argument("--title", default="sutur captions", help="ASS title")
     builder.add_argument(
         "--justify",
-        action="store_true",
-        help="stretch Arabic lines to the block width with kashida",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="stretch Arabic lines to the block width with kashida (default on; --no-justify keeps the ragged edge)",
     )
     builder.add_argument("--json", action="store_true")
 
@@ -209,8 +210,9 @@ def build_parser() -> argparse.ArgumentParser:
     burner.add_argument("--crf", type=int, default=20, help="x264 quality (default 20)")
     burner.add_argument(
         "--justify",
-        action="store_true",
-        help="stretch Arabic lines to the block width with kashida",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="stretch Arabic lines to the block width with kashida (default on; --no-justify keeps the ragged edge)",
     )
     burner.add_argument(
         "--speed", default="medium", help="x264 preset: ultrafast..veryslow"
@@ -855,7 +857,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
     dominant = chooser.dominant_face([cue.text for cue in cues])
     chooser.set_document_face(dominant)
     events = build_scripted_events(cues, chooser, preset.max_text_width, preset.max_lines)
-    if getattr(args, "justify", False):
+    if getattr(args, "justify", True):
         _justify_events(events)
     borrowed = _report_events(events)
     _warn_unsupported_scripts(_cue_units(cues))
@@ -957,7 +959,7 @@ def _cmd_burn(args: argparse.Namespace) -> int:
         dominant = chooser.dominant_face([cue.text for cue in cues])
         chooser.set_document_face(dominant)
         events = build_scripted_events(cues, chooser, preset.max_text_width, preset.max_lines)
-        if getattr(args, "justify", False):
+        if getattr(args, "justify", True):
             _justify_events(events)
         borrowed = _report_events(events)
         _warn_unsupported_scripts(_cue_units(cues))

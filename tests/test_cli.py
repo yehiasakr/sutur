@@ -45,11 +45,11 @@ class CliTests(unittest.TestCase):
             with open(out, encoding="utf-8") as handle:
                 return handle.read()
 
-    def test_build_does_not_stretch_by_default(self):
-        self.assertNotIn("\u0640", self._build([]))
+    def test_build_justifies_by_default(self):
+        self.assertIn("\u0640", self._build([]))
 
-    def test_build_justify_stretches_the_lines(self):
-        self.assertIn("\u0640", self._build(["--justify"]))
+    def test_no_justify_keeps_the_ragged_edge(self):
+        self.assertNotIn("\u0640", self._build(["--no-justify"]))
 
     def test_build_cleans_ascii_punctuation_before_writing(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -648,6 +648,7 @@ Frame and style flags, on `break`, `build` and `burn`:
 | `--color`, `--outline-color`, `--outline`, `--shadow` | look of the text |
 | `--backend` | `auto` (default), `pil` (exact), `estimate` |
 | `--fallback-size` | `match` (default) or `raw`, see below |
+| `--justify` / `--no-justify` | stretch Arabic lines to the block width with kashida (default on) |
 | `--json` | machine-readable output |
 
 ### Word by word
@@ -817,6 +818,50 @@ of a line lands.
   resort, and the CLI tells you it happened.
 - Text goes into the ASS file in logical order, one `\N` per line.
   `WrapStyle: 2` stops libass from re-wrapping it.
+
+### Justification
+
+A wrapped caption leaves a ragged edge on the side the reader starts from,
+and in Arabic that is the right-hand edge of every line. `2.7.0` closes it
+with the kashida (كشيدة): the tatweel `ـ` is drawn inside a word, between two
+letters that already connect, until the line reaches the measure of its own
+block. No word, space or letter order changes; strip the tatweels and the
+line is the original text.
+
+The points are ranked, not chosen at random. A tatweel can only go after a
+letter that joins forward, so `ا د ذ ر ز و ة` never carry one, and it cannot
+go in front of a letter that takes no connection, so nothing is placed before
+`ا` or `ء`. The middle of a word outranks its edge, and the stretch is spent
+one point per word before any word takes a second, because a line stretched
+twice in the same word and not at all in its neighbour reads as a mistake.
+
+Two lines of a caption reach the same edge; the last line is left short, the
+way a paragraph's last line is set. A line more than a fifth short of the
+measure is left alone rather than deformed: that line was wrapped for a
+narrower frame, and stretching it would put four tatweels in one word.
+
+It is on by default from `2.7.0`. `--no-justify` keeps the ragged edge, and
+`sutur.justify.justify_block` is there for callers who want to choose the
+measure themselves.
+
+### The marks between the letters
+
+Recognition and hand-typed scripts arrive with the punctuation of the
+keyboard, not the language: `,` where Arabic wants `،`, `?` where it wants
+`؟`, a space before the comma, a bracket pair retyped right to left as `)نص(`.
+Every cue is cleaned before it is measured, and only what the characters
+decide is changed:
+
+- `,` `;` `?` become `،` `؛` `؟` when either neighbour is Arabic. Inside a
+  Latin run, or between digits as in `3,5`, they are left alone.
+- A space in front of a closing mark is removed, and Arabic punctuation is
+  followed by one space. A full stop keeps its place, so `3.5` stays `3.5`.
+- A bracket pair that came out reversed is put back. The rule fires only when
+  the counts match and the closing mark comes first; an unbalanced line is
+  left for a human.
+- A Latin run inside an Arabic line can be isolated with direction marks
+  (`sutur.rtlfix.isolate_latin`), off by default because the marks change the
+  string that has to be measured.
 
 ### Timing
 

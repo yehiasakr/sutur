@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.7.0 - 2027-01-01
+
+**Justified Arabic captions, and the marks cleaned before measuring.** Two
+passes, both written here rather than taken from another project.
+
+- **Kashida justification, on by default.** A wrapped caption leaves a ragged
+  edge on the side an Arabic reader starts from; the tatweel `ـ` is now drawn
+  inside words, between two letters that already connect, until each line
+  reaches the measure of its own block. No word, space or letter order
+  changes. The points are ranked: nothing after a right-joining letter
+  (`ا د ذ ر ز و ة`), nothing in front of a letter that takes no join (`ا`,
+  `ء`), the middle of a word ahead of its edge, one point per word before any
+  word takes a second. The last line stays short, and a line more than a
+  fifth short of the measure is left alone rather than deformed. Measured on
+  the script in `examples/`: `بين السعر والراتب` 506.2 px to 598.7 px with
+  five tatweels, `هناك تأمين الشحن،` 552.7 px to 663.7 px with six.
+  `--no-justify` keeps the ragged edge; `sutur.justify.justify_block` is the
+  API.
+- **The marks are cleaned before measuring.** Every cue now passes through an
+  RTL normalisation pass: `,` `;` `?` take the Arabic form when either
+  neighbour is Arabic (but not inside a Latin run or between digits, so
+  `3,5` is untouched), a space before a closing mark is removed, Arabic
+  punctuation is followed by one space, and a bracket pair retyped right to
+  left as `)نص(` is put back as `(نص)`. A Latin-only line is returned
+  unchanged. `sutur.rtlfix.isolate_latin` wraps a Latin run in direction
+  marks for callers who want it; it is off by default because the marks
+  change the string that gets measured.
+
+
 ## 2.6.0 - 2026-12-31
 
 **Who is speaking, and a model that hears dialect.** Two additions to

@@ -31,7 +31,7 @@ from .burn import burn, probe_size
 from .justify import justify_block, justify_line, kashida_points
 from .rtlfix import normalize_rtl, isolate_latin, latin_runs
 
-__version__ = "2.6.0"
+__version__ = "2.7.0"
 
 __all__ = [
     "Face",
