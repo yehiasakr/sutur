@@ -21,6 +21,12 @@ from sutur.subtitles import CaptionEvent
 
 from .helpers import estimate_measurer, exact_measurer, have_ffmpeg
 
+try:  # the align extra brings numpy; without it these two tests cannot build logits
+    import numpy  # noqa: F401
+    HAVE_NUMPY = True
+except Exception:  # pragma: no cover - depends on the environment
+    HAVE_NUMPY = False
+
 try:
     from PIL import Image
 except Exception:  # pragma: no cover
@@ -312,6 +318,7 @@ class ForcedAlignmentTests(unittest.TestCase):
             out[first:last, 4] = -12.0
         return out
 
+    @unittest.skipUnless(HAVE_NUMPY, "needs numpy from the align extra")
     def test_the_path_finds_where_each_letter_was_said(self):
         from sutur.karaoke import _viterbi
 
@@ -323,6 +330,7 @@ class ForcedAlignmentTests(unittest.TestCase):
         self.assertTrue(10 <= found[1] < 16, found)
         self.assertLess(found[0], found[1])
 
+    @unittest.skipUnless(HAVE_NUMPY, "needs numpy from the align extra")
     def test_a_doubled_letter_needs_a_blank_between_it(self):
         from sutur.karaoke import _viterbi
 
