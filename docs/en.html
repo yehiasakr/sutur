@@ -131,6 +131,10 @@
         <span>Every line is measured with the real font at the size it will be drawn, so <code>12.5%</code> and <code>BNP Paribas</code> take the room they take, not the room their letter count suggests.</span>
       </li>
       <li>
+        <strong>Justifies the line with kashida</strong>
+        <span>A short line is stretched to its block's measure with the tatweel, drawn inside a word between two letters that already connect. No word, space or letter order changes. The last line stays short, and a line more than a fifth short is left alone. <code>--no-justify</code> turns it off.</span>
+      </li>
+      <li>
         <strong>Writes ASS that renders</strong>
         <span><code>WrapStyle: 2</code> so libass keeps the breaks, logical-order text so fribidi and HarfBuzz do the bidi and the shaping. No pre-shaping, no reversing strings by hand.</span>
       </li>
