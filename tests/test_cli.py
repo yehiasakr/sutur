@@ -32,6 +32,38 @@ class CliTests(unittest.TestCase):
         self.assertIn("px", out)
         self.assertGreater(len(out.strip().splitlines()), 2)
 
+    def _build(self, extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "in.txt")
+            out = os.path.join(tmp, "out.ass")
+            with open(src, "w", encoding="utf-8") as handle:
+                handle.write(TEXT)
+            code, _out, err = run(
+                ["build", src, "-o", out, "--preset", "reels", "--duration", "12"] + extra
+            )
+            self.assertEqual(code, 0, err)
+            with open(out, encoding="utf-8") as handle:
+                return handle.read()
+
+    def test_build_does_not_stretch_by_default(self):
+        self.assertNotIn("\u0640", self._build([]))
+
+    def test_build_justify_stretches_the_lines(self):
+        self.assertIn("\u0640", self._build(["--justify"]))
+
+    def test_build_cleans_ascii_punctuation_before_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "in.srt")
+            out = os.path.join(tmp, "out.ass")
+            with open(src, "w", encoding="utf-8") as handle:
+                handle.write("1\n00:00:00,000 --> 00:00:03,000\nسألته, هل وصل?\n")
+            code, _out, err = run(["build", src, "-o", out, "--preset", "reels"])
+            self.assertEqual(code, 0, err)
+            with open(out, encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertIn("سألته،", text)
+            self.assertIn("وصل؟", text)
+
     def test_break_json(self):
         code, out, _err = run(["break", TEXT, "--size", "1080x1920", "--json"])
         self.assertEqual(code, 0)

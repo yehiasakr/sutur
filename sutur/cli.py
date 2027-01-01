@@ -18,6 +18,7 @@ from . import karaoke
 from .presets import PRESETS, get_preset, preset_for_size
 from .scripts import caption_script, needs_dictionary, script_name
 from .subtitles import build_scripted_events, parse_srt, parse_subtitles, text_to_cues
+from .justify import justify_block
 from .transcribe import (
     DEFAULT_MODEL,
     MODEL_SIZES,
@@ -187,6 +188,11 @@ def build_parser() -> argparse.ArgumentParser:
     _add_style_options(builder)
     _add_karaoke_options(builder)
     builder.add_argument("--title", default="sutur captions", help="ASS title")
+    builder.add_argument(
+        "--justify",
+        action="store_true",
+        help="stretch Arabic lines to the block width with kashida",
+    )
     builder.add_argument("--json", action="store_true")
 
     burner = sub.add_parser("burn", help="burn captions into a video with ffmpeg")
@@ -201,6 +207,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="where to write the generated .ass (default: next to the output)",
     )
     burner.add_argument("--crf", type=int, default=20, help="x264 quality (default 20)")
+    burner.add_argument(
+        "--justify",
+        action="store_true",
+        help="stretch Arabic lines to the block width with kashida",
+    )
     burner.add_argument(
         "--speed", default="medium", help="x264 preset: ultrafast..veryslow"
     )
@@ -844,6 +855,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
     dominant = chooser.dominant_face([cue.text for cue in cues])
     chooser.set_document_face(dominant)
     events = build_scripted_events(cues, chooser, preset.max_text_width, preset.max_lines)
+    if getattr(args, "justify", False):
+        _justify_events(events)
     borrowed = _report_events(events)
     _warn_unsupported_scripts(_cue_units(cues))
 
@@ -944,6 +957,8 @@ def _cmd_burn(args: argparse.Namespace) -> int:
         dominant = chooser.dominant_face([cue.text for cue in cues])
         chooser.set_document_face(dominant)
         events = build_scripted_events(cues, chooser, preset.max_text_width, preset.max_lines)
+        if getattr(args, "justify", False):
+            _justify_events(events)
         borrowed = _report_events(events)
         _warn_unsupported_scripts(_cue_units(cues))
 
@@ -1012,6 +1027,20 @@ def _count_over_long(cues, chooser, preset) -> int:
         if len(wrap_report(text, measurer, preset.max_text_width).lines) > preset.max_lines:
             count += 1
     return count
+
+
+def _justify_events(events):
+    """Stretch each caption's lines to its own measure, with kashida.
+
+    Only the joins inside Arabic words are lengthened: no word, space or
+    letter order changes, and the last line of each caption is left short,
+    the way a paragraph's last line is set.
+    """
+    for event in events:
+        if event.measurer is None:
+            continue
+        event.lines = justify_block(event.lines, event.measurer)
+    return events
 
 
 def _report_splits(cues, chooser, preset) -> None:

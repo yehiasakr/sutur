@@ -16,7 +16,19 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Sequence, Tuple
 
-from .breaks import normalize, text_direction, tokenize, wrap_report
+from .breaks import normalize as normalize_whitespace
+from .breaks import text_direction, tokenize, wrap_report
+from .rtlfix import normalize_rtl
+
+
+def normalize(text: str) -> str:
+    """Clean a cue before it is measured: whitespace, then the RTL marks.
+
+    Both passes are idempotent, so a file that is already right comes back
+    unchanged. The RTL pass runs second because it may remove a space in
+    front of a comma, which the whitespace pass would otherwise restore.
+    """
+    return normalize_rtl(normalize_whitespace(text))
 from .widths import Measurer, MeasurerChooser
 
 __all__ = [
