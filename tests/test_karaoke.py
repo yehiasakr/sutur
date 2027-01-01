@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from sutur import karaoke
 from sutur.ass import AssDocument, Style
@@ -290,3 +291,67 @@ class RenderTest(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+
+
+class ForcedAlignmentTests(unittest.TestCase):
+    """The Viterbi pass and the word grouping, without the model.
+
+    The logits here are made by hand: a high probability for one class over a
+    known range of frames, so the correct path is known before the aligner
+    looks at it.
+    """
+
+    def _logits(self, plan, frames=20, classes=5):
+        """``plan`` is [(first_frame, last_frame, class), ...], all else blank."""
+        import numpy
+
+        out = numpy.full((frames, classes), -12.0, dtype="float32")
+        out[:, 4] = 0.0                      # the blank
+        for first, last, klass in plan:
+            out[first:last, klass] = 6.0
+            out[first:last, 4] = -12.0
+        return out
+
+    def test_the_path_finds_where_each_letter_was_said(self):
+        from sutur.karaoke import _viterbi
+
+        # two letters: class 1 over frames 2-6, class 2 over frames 10-16
+        logits = self._logits([(2, 6, 1), (10, 16, 2)])
+        found = _viterbi(logits, [1, 2], blank=4)
+        self.assertEqual(len(found), 2)
+        self.assertTrue(2 <= found[0] < 6, found)
+        self.assertTrue(10 <= found[1] < 16, found)
+        self.assertLess(found[0], found[1])
+
+    def test_a_doubled_letter_needs_a_blank_between_it(self):
+        from sutur.karaoke import _viterbi
+
+        # class 1 twice, with a blank stretch between the two bursts
+        logits = self._logits([(2, 5, 1), (9, 12, 1)])
+        found = _viterbi(logits, [1, 1], blank=4)
+        self.assertTrue(2 <= found[0] < 5, found)
+        self.assertTrue(9 <= found[1] < 12, found)
+
+    def test_words_split_on_the_separator(self):
+        from sutur.karaoke import _aligner_tokens
+
+        vocab = {"|": 0, "ا": 1, "ب": 2, "ت": 3}
+        ids, starts = _aligner_tokens("اب ت اب", vocab)
+        self.assertEqual(ids, [1, 2, 0, 3, 0, 1, 2])
+        self.assertEqual(starts, [(0, 0), (1, 3), (2, 5)])
+
+    def test_a_letter_the_model_does_not_know_is_skipped(self):
+        from sutur.karaoke import _aligner_tokens
+
+        vocab = {"|": 0, "ا": 1}
+        ids, starts = _aligner_tokens("اX ا", vocab)
+        self.assertEqual(ids, [1, 0, 1])
+        self.assertEqual(starts, [(0, 0), (1, 2)])
+
+    def test_an_install_hint_is_offered_when_the_engine_is_missing(self):
+        import sutur.karaoke as karaoke
+
+        with mock.patch.object(karaoke, "have_aligner", return_value=False):
+            with self.assertRaises(karaoke.AlignError) as caught:
+                karaoke.align_words("x.wav", "كلام")
+        self.assertIn("sutur[align]", str(caught.exception))
