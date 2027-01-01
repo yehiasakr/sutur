@@ -143,6 +143,19 @@ def _add_karaoke_options(parser: argparse.ArgumentParser) -> None:
         help="a JSON file of word timings (word/start/end, or whisper's own "
         "output); without it every caption is timed from its measured widths",
     )
+    group.add_argument(
+        "--align-words",
+        dest="align_words",
+        action="store_true",
+        help="work the word timings out from the audio itself, with the optional "
+        'aligner (pip install "sutur[align]"): the burn video, or --align-audio. '
+        "Closer than measured widths, and closer than Whisper's own word times",
+    )
+    group.add_argument(
+        "--align-audio",
+        default=None,
+        help="the audio to align against, for build, which has no video of its own",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -602,8 +615,10 @@ def _caption_summary(events) -> list:
 # --------------------------------------------------------------------------
 
 
-def _word_source(args: argparse.Namespace):
-    """The word timings a ``--words`` file carries, or None when none was given."""
+def _word_source(args: argparse.Namespace, text: str = ""):
+    """The word timings: from ``--words``, from ``--align``, or none at all."""
+    if getattr(args, "align_words", False) or getattr(args, "align_audio", None):
+        return _aligned_words(args, text)
     path = getattr(args, "words", None)
     if not path:
         return None
@@ -617,9 +632,51 @@ def _word_source(args: argparse.Namespace):
         return None
 
 
-def _caption_words(event, file_words, warned: list):
-    """One caption's words with their timings: from the file, else by width."""
+def _aligned_words(args: argparse.Namespace, text: str):
+    """Word timings from the audio, with the optional aligner.
+
+    The words come from the captions, so they are known and only their times
+    are in question. Any failure - the extra missing, the model not
+    downloadable, text the model cannot spell - falls back to the widths
+    rather than stopping a caption run.
+    """
+    audio = getattr(args, "align_audio", None) or getattr(args, "video", None)
+    if not audio:
+        _warn(
+            "--align-words needs audio to listen to: burn a video, or pass "
+            "--align-audio FILE; timing each caption from its own widths"
+        )
+        return None
+    if not os.path.exists(audio):
+        _warn("no such audio file: %s; timing each caption from its own widths" % audio)
+        return None
+    if not (text or "").strip():
+        return None
+    try:
+        return karaoke.align_words(audio, text, on_progress=_warn)
+    except karaoke.AlignError as exc:
+        _warn("%s; timing each caption from its own widths" % exc)
+        return None
+
+
+def _caption_words(event, file_words, warned: list, cursor=None):
+    """One caption's words with their timings: from the file, else by width.
+
+    ``cursor`` is used when the timings were aligned to the whole recording in
+    one pass: the words are already in order, so each caption takes the next
+    few rather than searching for them by time. The words still have to match,
+    or the caption falls back like any other mismatch.
+    """
     tokens = karaoke.flat_tokens(event.lines)
+    if file_words and cursor is not None:
+        wanted = [karaoke._bare(token) for token in tokens]
+        for first in range(cursor[0], min(cursor[0] + 60, len(file_words))):
+            chunk = list(file_words[first:first + len(tokens)])
+            if len(chunk) != len(tokens):
+                break
+            if [karaoke._bare(word.text) for word in chunk] == wanted:
+                cursor[0] = first + len(tokens)
+                return chunk
     if file_words:
         aligned = karaoke.align(file_words, tokens, event.start, event.end)
         if aligned is not None:
@@ -664,7 +721,9 @@ def _add_events(
             )
         return
 
-    file_words = _word_source(args)
+    file_words = _word_source(args, " ".join(event.text for event in events))
+    aligned = bool(getattr(args, "align_words", False) or getattr(args, "align_audio", None))
+    cursor = [0] if (file_words and aligned) else None
     highlight = colour(args.karaoke_color)
     warned: list = []
     for event in events:
@@ -687,7 +746,7 @@ def _add_events(
                 formatter=lambda line: line,
                 override=override,
             )
-            timings = _caption_words(piece, file_words, warned)
+            timings = _caption_words(piece, file_words, warned, cursor)
             for start, end, text in karaoke.events(
                 piece,
                 timings,
